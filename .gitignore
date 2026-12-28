@@ -1,0 +1,10 @@
+.DS_Store
+*.plugin/
+build/
+dist/
+*.zip
+*.mov
+*.mp4
+*.mkv
+*.log
+*.dSYM/

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1040 200" width="1040" height="200" role="img" aria-labelledby="title desc">
+  <title id="title">Gryphon Preview</title>
+  <desc id="desc">At 60 FPS the preview samples one in every six frames, targeting 10 FPS. The recording configuration stays at 60 FPS.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2=".28"><stop stop-color="#101a2e"/><stop offset="1" stop-color="#182841"/></linearGradient>
+    <g id="set"><rect width="14" height="32" rx="3" fill="#6de5ce"/><path stroke="#637b96" stroke-width="12" d="M31 0v32M55 0v32M79 0v32M103 0v32M127 0v32"/></g>
+  </defs>
+  <rect width="1040" height="200" rx="18" fill="url(#bg)"/>
+  <g fill="#6de5ce">
+    <path d="M36 57h83l-17 17H54zm20 26h38l-17 17h-4zm22 27 47-47h25l-53 54v27l-19 12z"/>
+    <path fill="#fbbf70" d="M124 99h22l12 12h-22l-12 12z"/>
+  </g>
+  <g font-family="Helvetica Neue,Helvetica,Arial,sans-serif">
+    <text fill="#eaf3ff" x="187" y="102" font-weight="700" font-size="44" letter-spacing="-1">Gryphon Preview</text>
+    <text fill="#aac3de" x="189" y="138" font-size="17" letter-spacing="2.5">OBS STUDIO  /  APPLE SILICON</text>
+    <g transform="translate(584 0)">
+      <text y="49" fill="#d2dfef" font-size="16" letter-spacing="2">60 FPS</text>
+      <use xlink:href="#set" y="66"/><use xlink:href="#set" x="144" y="66"/><use xlink:href="#set" x="288" y="66"/>
+      <path d="M7 102v19M151 102v19M295 102v19" stroke="#6de5ce" stroke-width="2" stroke-dasharray="3 3"/>
+      <g fill="#6de5ce"><rect y="125" width="14" height="32" rx="3"/><rect x="144" y="125" width="14" height="32" rx="3"/><rect x="288" y="125" width="14" height="32" rx="3"/>
+        <text x="321" y="146" font-size="16" letter-spacing="2">10 FPS</text></g>
+    </g>
+  </g>
+</svg>

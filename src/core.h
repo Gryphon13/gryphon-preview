@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+#pragma once
+#include "obs33.h"
+#include <math.h>
+enum GPMode {Native, Light, Off, Compare};
+static const enum GPMode sequence[] = { Native, Light, Off, Off, Light, Native };
+static inline const char *mode_name(enum GPMode mode) {
+    return ((const char *[]){"OBS","Leve","Sem prévia","Comparar"})[mode];
+}
+typedef struct { uint32_t total, lag, skipped; } Counts;
+static inline bool accumulate(Counts *out, Counts a, Counts b) {
+    if (b.total<=a.total || b.lag<a.lag || b.skipped<a.skipped || b.lag-a.lag>b.total-a.total) return false;
+    out->total+=b.total-a.total; out->lag+=b.lag-a.lag; out->skipped+=b.skipped-a.skipped;
+    return true;
+}
+// Scale the longer edge to at most 640. Avoid odd dimensions and padding surprises.
+static inline uint32_t plan(const struct video_output_info *i, struct video_scale_info *out) {
+    if (!i || !i->fps_den || !i->fps_num || i->height<16 || i->width<16 ||
+        i->width>16384 || i->height>16384 || i->colorspace>=4) return 0;
+    double factor=fmin(1.0,640.0/fmax(i->width,i->height));
+    *out=(struct video_scale_info){GP_BGRA, (uint32_t)(i->width*factor/2+0.5)*2,
+        (uint32_t)(i->height*factor/2+0.5)*2, GP_FULL, GP_709};
+    if(out->width<16 || out->height<16) return 0;
+    return (uint32_t)ceil((double)i->fps_num/i->fps_den/10.0);
+}

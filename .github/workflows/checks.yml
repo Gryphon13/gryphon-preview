@@ -1,0 +1,22 @@
+name: macOS checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: macos-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Check shell scripts and bundle metadata
+        run: |
+          for script in *.sh *.command; do zsh -n "$script"; done
+          plutil -lint src/Info.plist
+      - name: Check plugin syntax against the macOS SDK
+        run: clang -Wall -Wextra -Werror -fobjc-arc -fblocks -fsyntax-only src/Preview.m
+      - name: Run session and report tests with a simulated OBS frontend
+        run: |
+          clang -Wall -Wextra -Werror -fobjc-arc -fblocks -framework AppKit -framework CoreGraphics tests/session.m -o "$RUNNER_TEMP/session"
+          "$RUNNER_TEMP/session"

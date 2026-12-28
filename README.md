@@ -1,0 +1,70 @@
+![Gryphon Preview. A cada seis quadros de uma saída em 60 FPS, um vai para a miniatura.](docs/preview.svg)
+
+**Português** · [English](docs/README.en.md) · [Baixar a prévia 0.1.1](https://github.com/Gryphon13/gryphon-preview/releases/tag/v0.1.1) · [Compartilhar um teste](https://github.com/Gryphon13/gryphon-preview/issues/new/choose)
+
+# Gryphon Preview
+
+Plugin experimental para comparar o desempenho do OBS Studio em gravações locais no Mac. Você pode manter a prévia normal, acompanhar o enquadramento em uma janela de até 10 FPS ou desligar a prévia durante a gravação. A taxa de quadros configurada para o vídeo permanece igual.
+
+Criei o Gryphon Preview para resolver um problema no meu próprio setup do **Clã Souza Games**. Em algumas gravações, até o resto do Mac ficava lento. Em outras, a mesma máquina gravava sem dificuldade. Como jogo pela TV ou pelo iPhone, só preciso olhar o OBS de vez em quando para conferir a captura e a câmera. Quis medir quanto custa manter aquela janela atualizada a cada quadro.
+
+> **Estado do projeto** — O primeiro teste real com Clash Royale terminou empatado. A lentidão não apareceu em nenhum dos três modos. O teste com PS5 e Elgato ainda está pendente. Não há diagnóstico confirmado de falha nos chips M4 nem ganho de desempenho demonstrado.
+
+## Meu equipamento e o que já testei
+
+| Uso | Equipamento e configuração | Estado |
+| --- | --- | --- |
+| Gravação | MacBook Air M4, 24 GB, macOS 27.2.1, OBS Studio 33.0.3 nativo, OpenGL, Apple VT H.264, 1080p60 SDR | Ambiente de desenvolvimento |
+| Clash Royale, vertical | iPhone 17 Pro Max ligado por USB-C ao Mac, janela do QuickTime Player capturada pelo OBS | Comparação concluída na 0.1.0, sem câmera |
+| Brawl Stars, horizontal | Mesmo iPhone e captura da janela do QuickTime | Teste planejado |
+| GTA VI | PS5 → Elgato 4K X → LG OLED C6 de 55″, com a Elgato conectada por USB-C ao Mac | Comparação pendente, com e sem câmera |
+| Câmera e áudio | Câmera integrada do MacBook Air, Bowers & Wilkins Px8 S2 no mobile e SteelSeries Arctis Nova Pro Omni Wireless no console | Contexto de uso. Nenhum desses acessórios é obrigatório |
+
+O plugin só atua no OBS. Não altera o sinal HDMI que chega à TV, o codificador, as cenas nem as trilhas de áudio. O modo leve tem seu próprio custo de conversão e cópia. Pode até piorar o desempenho em algumas máquinas.
+
+## Instalação
+
+A versão 0.1.1 é para **Apple Silicon (arm64), macOS 14 ou posterior e OBS Studio 33.0.3** em Aplicativos. O instalador confere essa versão exata. A interface está em português. O pacote usa assinatura local ad hoc e não tem notarização da Apple.
+
+1. Encerre o OBS com **⌘ Q**. Baixe o arquivo **GryphonPreview-0.1.1-macOS-arm64.zip** em [Releases](https://github.com/Gryphon13/gryphon-preview/releases/tag/v0.1.1). Os arquivos automáticos “Source code” servem para compilar.
+2. Descompacte e abra **Instalar.command** dentro da pasta extraída, mantendo o pacote `GryphonPreview.plugin` ao lado dele. O instalador usa a pasta de plugins do usuário e dispensa `sudo`. Se o macOS bloquear o pacote, mantenha as proteções ativas. Consulte a [compilação local](CONTRIBUTING.md).
+3. Abra **Ferramentas → Gryphon Preview…**. O plugin começa inativo a cada sessão. Prepare uma gravação de teste antes de usá-lo em uma partida importante.
+
+Para desinstalar, encerre o OBS e abra **Remover.command**. Ele move o pacote para uma pasta de backup em Downloads. O instalador também preserva a versão 0.1.0 original ao atualizar.
+
+## Comparação em 70 segundos
+
+1. Use uma cena SDR com a prévia ligada e o Modo Estúdio desligado. Feche projetores extras e não inicie uma live. Capture a janela do jogo ou a placa de captura. A captura da tela inteira pode incluir a janela do plugin.
+2. Selecione **Ferramentas → Gryphon Preview… → Comparar 60 s** e clique em **Iniciar gravação**.
+3. Jogue por 70 segundos mantendo o OBS em primeiro plano. Use a TV ou o celular para jogar. Evite pausar, trocar de cena ou abrir o menu do plugin.
+4. Clique em **Parar gravação**. Na 0.1.1, o plugin solicita uma janela com o resultado. Você também pode reabrir o menu na mesma sessão ou procurar `[GryphonPreview]` no registro local do OBS.
+5. Compare o resultado com a fluidez do Mac e do arquivo gravado. Repita com a mesma cena para verificar se a diferença se mantém.
+
+| Escolha | O que acontece |
+| --- | --- |
+| Padrão do OBS | Desarma o plugin. |
+| Prévia leve | Mostra o vídeo final em uma janela flutuante de até 640 pixels no lado maior. A janela se oculta quando o OBS perde o foco. |
+| Sem prévia | Desliga a prévia durante a gravação e tenta restaurá-la ao final. |
+| Comparar 60 s | Alterna os três modos uma vez por teste. A gravação segue até você pará-la. |
+
+Reabrir o menu durante uma intervenção cancela o modo ativo. Pausa, transmissão e Modo Estúdio também interrompem a intervenção. A miniatura serve para conferir o enquadramento. Ela não permite editar a cena e não é adequada para jogar ou avaliar sincronismo fino.
+
+## Primeiro resultado real
+
+**Clash Royale · QuickTime · 1080p60 · sem câmera · 0.1.0**
+
+| Modo | Quadros com atraso de renderização | Quadros pulados na fila |
+| --- | ---: | ---: |
+| OBS | 0 de 960 | 0 |
+| Leve | 0 de 960 | 0 |
+| Sem prévia | 0 de 954 | 0 |
+
+A amostra cobre os intervalos medidos. Os contadores não medem a resposta do macOS inteiro. A nova janela de resultados foi testada em simulação e ainda precisa de validação visual no OBS. Veja o [método, as limitações e o código do OBS](docs/measurements.md).
+
+## Colabore
+
+[Envie uma medição ou relate uma falha](https://github.com/Gryphon13/gryphon-preview/issues/new/choose) em português ou inglês. Empates e regressões também ajudam. O plugin não envia dados pela rede. Revise qualquer informação antes de publicá-la.
+
+[Código e testes](CONTRIBUTING.md) · [Histórico](CHANGELOG.md) · [GPL-2.0-or-later](LICENSE)
+
+Projeto independente do Gryphon Studio, sem vínculo oficial com o OBS Project ou com os fabricantes e estúdios citados.
