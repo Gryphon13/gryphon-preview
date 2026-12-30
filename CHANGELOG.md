@@ -1,5 +1,11 @@
 # Histórico de versões / Changelog
 
+## 0.1.5 · Branch de testes
+
+A prévia HD aceita NV12 SDR Rec. 709 diretamente até 1080p, preservando a faixa de vídeo. Oferece teste temporário de HD 60 FPS e mede separadamente a fila no período de gravação contínua. O modo fluido e o comparativo original permanecem disponíveis.
+
+Direct NV12 for Rec. 709 SDR up to 1080p. Adds a session-only HD 60 FPS trial and separate queue measurements during recording. Existing smooth mode and comparison remain available.
+
 ## 0.1.4 · Compilação local
 
 Adiciona HD 720p a 30 FPS como opção por perfil. Aguarda o posicionamento da barra do OBS quando a prévia original estava desativada na inicialização.

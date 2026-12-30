@@ -40,3 +40,26 @@ O divisor é o arredondamento para cima de FPS ÷ 10. A [seleção de quadros an
 Six consecutive ten-second blocks run in this order — native, lightweight, off, off, lightweight, native. The first two seconds of every block are discarded. Rendering lag is the sum of late frame deltas divided by the sum of total frame deltas per mode. Queue skips come from the main video output counter. Timer jitter can change the sample size. Neither counter directly measures desktop responsiveness, audio sync or encoder performance.
 
 Keep inputs fixed and repeat with a replay where possible. Share ties, regressions and improvements. The first iPhone test on December 28, 2026 measured 480, 480, 480, 474, 480 and 480 frames, with no late or skipped frames in any block.
+
+## NV12 direto no Mac
+
+Em SDR Rec. 709 NV12 de até 1920 × 1080 ou 1080 × 1920, a versão 0.1.5 pede ao libobs exatamente o formato de saída. O callback copia os dois planos para um buffer reutilizável. A interface troca o buffer pelo mais recente e entrega a imagem ao AVSampleBufferDisplayLayer. A prévia não precisa da conversão para BGRA a cada quadro. A imagem continua sendo redimensionada ao tamanho do visor.
+
+O callback usa uma tentativa de adquirir o bloqueio e pode descartar um quadro da prévia se o buffer estiver ocupado. O pool limita as alocações a cinco buffers. Não há uma fila crescente de imagens no plugin. O modo de 30 FPS solicita um quadro em cada dois de uma saída de 60 FPS. A opção de 60 FPS solicita todos. A apresentação depende também do ritmo do monitor e da visibilidade da janela.
+
+O registro **Durante gravação** conta entregas ao renderizador, sem confirmar quantos quadros distintos o painel físico exibiu. O registro **Somente gravação** mede a diferença entre os contadores do início e do fim da gravação contínua. Para medir, mantenha a mesma prévia, sem pausa ou troca de modo. A linha do OBS ao encerrar a prévia inclui também os intervalos com a gravação parada. A taxa nominal do arquivo pode permanecer em 60 FPS mesmo quando há repetições.
+
+O teste sintético usa NV12 com uma barra móvel. O teste do pool cobre stride, saturação, descarte, crominância e reutilização, sem medir a composição na tela. Mensagens sobre callbacks do frontend indisponíveis durante a carga isolada do libobs são esperadas. O teste de sessão simula o frontend separadamente.
+
+## Fortnite no PS5
+
+Testes locais de 30 de dezembro de 2026. MacBook Air M4 de 24 GB, OBS 33.0.3, Elgato 4K X, saída 1920 × 1080 a 60 FPS, SDR Rec. 709 parcial, sem facecam. O jogo continuou na TV. O áudio da base SteelSeries chegou pela entrada analógica. Cada modo foi medido uma vez, primeiro HD 30 e depois HD 60.
+
+| Modo 0.1.5 | Intervalo de gravação | Entregas ao renderizador da prévia | Atrasos de renderização do OBS | Saltos na fila durante a gravação |
+| --- | ---: | ---: | ---: | ---: |
+| HD 30 | 108,30 s | 3.066 (28,3/s) | 4 de 6.498 | 39 (aprox. 0,60%) |
+| HD 60 | 107,73 s | 4.224 (39,2/s) | 6 de 6.464 | 29 (aprox. 0,45%) |
+
+Os denominadores são as variações dos contadores observados pelo plugin. O contador próprio da saída do OBS registrou uma tentativa a menos na segunda amostra. Os dois MOV continham vídeo H.264 em 1080p60 e três trilhas AAC. O estado térmico consultado no macOS ficou nominal nas amostras. Não medimos a temperatura interna do chip.
+
+Para comparar com a 0.1.4, o contador mais amplo, incluindo o tempo de prévia antes e depois de gravar, registrou 475/7.553 (6,3%) em HD 720p30 na versão anterior, 40/7.808 (0,5%) em HD 30 e 33/8.107 (0,4%) em HD 60 na 0.1.5. Não misture essas janelas com as linhas da tabela. O conteúdo, a atividade de outros aplicativos e o estado inicial do Mac variaram. As amostras curtas não demonstram superioridade do modo de 60 FPS, estabilidade em partidas longas ou defeito específico da família M4.
