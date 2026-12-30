@@ -92,3 +92,24 @@ O histograma usa o relógio monotônico após a entrega, com limites superiores 
 ### Conferência dos trechos com pouco movimento
 
 Uma segunda leitura do mesmo MOV, com espaçamento de 4 pixels, encontrou 12 intervalos quase estáticos perto de 00:27,3 e 13 perto de 01:07. O primeiro coincide com a tela de ressurgimento do Fortnite, com a interface do jogo desenhada sobre o fundo preto. No segundo, diante do painel de itens, a comparação de todos os pixels dos três planos YUV confirmou seis repetições consecutivas do quadro anterior, equivalentes a 100 ms. A contagem de pares iguais depende do espaçamento da amostra. O arquivo, por si só, não permite atribuir cada repetição à captura, ao jogo ou ao OBS. Para comparar versões, vale repetir o mesmo percurso com movimento contínuo.
+
+## 0.1.7 com câmera e transmissão privada
+
+Em 30 de dezembro de 2026, testamos Fortnite no PS5 via Elgato 4K X com o OBS 33.0.3 no MacBook Air M4 (24 GB). A câmera integrada usou a predefinição de 1920 × 1080, com recorte na cena. Ativamos a prévia HD 60 antes de iniciar cada gravação. Usamos H.264 por hardware via Apple VideoToolbox em 1080p60, com 20 Mb/s para o arquivo local e uma segunda sessão a 12 Mb/s para a transmissão privada no YouTube.
+
+| Medida | Gravação com câmera | Gravação com câmera e live |
+| --- | ---: | ---: |
+| Entregas à prévia durante a gravação | 5.261 em 88,08 s (59,73/s) | 9.012 em 150,26 s (59,98/s) |
+| Intervalos p95 / p99 / máximo em ms | 31 / 42 / 171,31 | 30 / 35 / 310,85 |
+| Intervalos acima de 33,33 ms | 99 | 100 |
+| Atrasos de renderização / tentativas pelo plugin | 0 / 5.285 | 1 / 9.016 |
+| Saltos na fila de vídeo / tentativas | 118 (2,23%) | 635 (7,04%) |
+| Amostras térmicas nominais | 16 de 16 | 25 de 25 |
+| CPU / GPU médias do sistema nas amostras | 50,3% / 71,4% | 42,5% / 69,8% |
+| Quadros H.264 no MOV / duração de vídeo | 5.274 / 87,90 s | 9.002 / 150,03 s |
+
+Na janela da live, que durou 146,99 s dentro da segunda gravação, a prévia recebeu 8.817 entregas (59,98/s). O plugin mediu um atraso de renderização em 8.819 tentativas e os mesmos 635 saltos. A linha de log “Somente gravação” delimita o intervalo da gravação inteira, inclusive quando há uma live simultânea. Os dois totais se sobrepõem. O [contador de vídeo do OBS](https://github.com/obsproject/obs-studio/blob/33.0.3/libobs/media-io/video-io.c) é compartilhado. Dividimos a variação desse contador pelas tentativas do plugin para comparar a carga entre sessões. Esse percentual não mede a perda de rede nem a fração de quadros ausentes no replay. O OBS não registrou descartes de rede e o YouTube confirmou um replay privado de 2 min 26 s.
+
+Decodificamos as amostras de vídeo dos dois MOVs ignorando a lista de edição do contêiner. A comparação de luminância a cada quatro pixels nos dois eixos encontrou 0 e 12 pares consecutivos iguais, respectivamente. No segundo teste, o maior trecho de igualdade exata na grade durou um intervalo de quadro. Com diferença média inferior a 0,1 em 255, foram 689 e 947 pares quase iguais. A facecam pode mudar quando o jogo está parado e vice-versa. A contagem não isola a fluidez do jogo. Não detectamos quadros pretos pelo critério de luminância média abaixo de 23 e menos de 1% da grade acima de 36.
+
+A referência sem câmera da 0.1.6 teve 0,55% de saltos na fila. As partidas, versões e cargas de fundo variaram. Os testes foram curtos e as amostras térmicas cobriram parte de cada sessão. Para isolar o custo da câmera, repetir com a mesma sequência primeiro em 1080p e depois em 720p30, mantendo a saída em 1080p60. Comparar em seguida a prévia HD 30 com HD 60 sob a mesma carga de transmissão.
