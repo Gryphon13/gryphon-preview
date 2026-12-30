@@ -7,6 +7,9 @@ static Slot slot={.lock=PTHREAD_MUTEX_INITIALIZER};
 static NSPanel *panel;
 static NSImageView *view;
 static NSTimer *timer;
+static CADisplayLink *displayLink;
+static uint64_t drawn;
+static double previewStart;
 static NSString *report;
 static NSPanel *resultsWindow;
 static bool pendingReport, exiting;
@@ -57,7 +60,13 @@ static Counts counts(void) {
     return (Counts){obs_get_total_frames(),obs_get_lagged_frames(),v?video_output_get_skipped_frames(v):0};
 }
 static void detach(void) {
-    if(attached){obs_remove_raw_video_callback(ingest,&slot); attached=false;}
+    [displayLink invalidate]; displayLink=nil;
+    if(attached){
+        obs_remove_raw_video_callback(ingest,&slot);
+        attached=false;
+        LOG("Miniatura %s: %llu quadros recebidos, %llu atualizações da imagem em %.2f s",
+            mode_name(current),slot.received,drawn,now()-previewStart);
+    }
     [panel orderOut:nil]; view.image=nil;
 }
 static void finish(NSString *why) {
@@ -80,6 +89,16 @@ static void finish(NSString *why) {
 static void showPanel(uint32_t w,uint32_t h){(void)w;(void)h;}
 static void drawLatest(void){if(!simulateNoImage)lastImage=now();}
 #else
+// Draw only fresh frames on display refresh. Keep the video callback off the UI thread.
+static void drawLatest(void);
+@interface GPThumbnailView : NSImageView
+- (void)refreshPreview:(CADisplayLink *)sender;
+@end
+@implementation GPThumbnailView
+- (void)refreshPreview:(CADisplayLink *)sender {
+    if(sender==displayLink && attached && current==Smooth) drawLatest();
+}
+@end
 static void showPanel(uint32_t w,uint32_t h) {
     if(!panel) {
         panel=[[NSPanel alloc] initWithContentRect:NSMakeRect(0,0,400,225)
@@ -89,7 +108,7 @@ static void showPanel(uint32_t w,uint32_t h) {
         panel.releasedWhenClosed=NO;
         panel.floatingPanel=YES; panel.hidesOnDeactivate=YES;
         panel.backgroundColor=NSColor.blackColor;
-        view=[[NSImageView alloc] initWithFrame:panel.contentView.bounds];
+        view=[[GPThumbnailView alloc] initWithFrame:panel.contentView.bounds];
         view.imageScaling=NSImageScaleProportionallyUpOrDown;
         view.autoresizingMask=NSViewWidthSizable|NSViewHeightSizable;
         panel.contentView=view;
@@ -98,7 +117,12 @@ static void showPanel(uint32_t w,uint32_t h) {
     double s=400.0/fmax(w,h);
     [panel setContentSize:NSMakeSize(w*s,h*s)];
     panel.contentAspectRatio=NSMakeSize(w,h);
+    panel.title=choice==Smooth ? @"Gryphon  ·  Prévia fluida (30 FPS)" : @"Gryphon  ·  Prévia leve (10 FPS)";
     [panel orderFront:nil];
+    if(choice==Smooth) {
+        displayLink=[view displayLinkWithTarget:view selector:@selector(refreshPreview:)];
+        [displayLink addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
+    }
 }
 // Called only on the main thread. AppKit never reads libobs frame storage.
 static void drawLatest(void) {
@@ -115,20 +139,20 @@ static void drawLatest(void) {
     CGDataProviderRelease(provider); CGColorSpaceRelease(space);
     if(image) {
         view.image=[[NSImage alloc] initWithCGImage:image size:NSMakeSize(w,h)];
-        CGImageRelease(image); lastImage=now();
+        CGImageRelease(image); lastImage=now(); drawn++;
     }
 }
 #endif
 static bool apply(enum GPMode m) {
     if (current!=m) detach();
-    if(m==Light && !attached) {
+    if((m==Light || m==Smooth) && !attached) {
         video_t *v=obs_get_video();
         struct video_scale_info dst={0};
-        uint32_t divisor=plan(v?video_output_get_info(v):NULL,&dst);
+        uint32_t divisor=plan(v?video_output_get_info(v):NULL,&dst,m);
         if (!divisor) { finish(@"Formato fora do teste SDR. Prévia restaurada."); return false; }
         resetSlot(&slot,dst);
         showPanel(dst.width,dst.height);
-        lastImage=now();
+        drawn=0; previewStart=lastImage=now();
         obs_add_raw_video_callback2(&dst,divisor,ingest,&slot);
         attached=true;
         LOG("Miniatura %ux%u, divisor %u",dst.width,dst.height,divisor);
@@ -149,7 +173,16 @@ static void tick(void) {
         originallyOn=false; finish(@"Controle manual da prévia."); return;
     }
     if(attached) {
-        drawLatest();
+        // A hidden view may stop receiving display refresh callbacks. Check the
+        // input while hidden without drawing into an invisible panel.
+        if(!displayLink) drawLatest();
+        else if(!panel.visible || !(panel.occlusionState & NSWindowOcclusionStateVisible)) {
+            pthread_mutex_lock(&slot.lock);
+            bool fresh=slot.fresh;
+            slot.fresh=false;
+            pthread_mutex_unlock(&slot.lock);
+            if(fresh) lastImage=now();
+        }
         if(now()-lastImage>2.5) {finish(@"Miniatura sem quadros. Volta à prévia do OBS.");return;}
     }
     if(!testing) return;
@@ -189,15 +222,15 @@ static void menu(void *unused) {
     a.messageText=@"Gryphon Preview  ·  OBS 33";
     a.informativeText=[NSString stringWithFormat:
       @"Modo nesta sessão: %@. Use com a prévia ligada e o Modo Estúdio desligado.\n\n"
-      @"A prévia leve mostra o programa em uma janela de até 10 FPS durante a gravação local. "
-      @"Evite capturar o monitor inteiro. O comparativo alterna os três modos uma vez por teste e dura cerca de 60 s. "
+      @"A miniatura aparece ao gravar e se oculta ao sair do OBS. Escolha até 30 FPS para acompanhar movimento ou até 10 FPS para poupar recursos. "
+      @"Evite capturar o monitor inteiro. O comparativo testa a prévia do OBS, a de 10 FPS e o modo sem prévia. "
       @"A gravação continua até você pará-la. Para cancelar um modo ativo, abra este menu de novo.\n\n%@",
       [NSString stringWithUTF8String:mode_name(choice)],report?:@"Depois de parar a gravação, veja o resultado na janela do plugin ou neste menu."];
-    for(NSString *title in @[@"Fechar",@"Prévia leve",@"Sem prévia",@"Comparar 60 s",@"Padrão do OBS"])
+    for(NSString *title in @[@"Fechar",@"Prévia fluida (30 FPS)",@"Prévia leve (10 FPS)",@"Sem prévia",@"Comparar 60 s",@"Padrão do OBS"])
         [a addButtonWithTitle:title];
     NSInteger item=[a runModal]-NSAlertFirstButtonReturn;
-    if(item<1 || item>4 || exiting)return;
-    choice=((enum GPMode[]){Native,Light,Off,Compare,Native})[item];
+    if(item<1 || item>5 || exiting)return;
+    choice=((enum GPMode[]){Native,Smooth,Light,Off,Compare,Native})[item];
     LOG("Selecionado: %s",mode_name(choice));
     start();
 }
@@ -226,7 +259,7 @@ bool obs_module_load(void) {
     if((obs_get_version()>>24)!=33)return false;
     obs_frontend_add_tools_menu_item("Gryphon Preview…",menu,NULL);
     obs_frontend_add_event_callback(event,NULL);
-    LOG("0.1.1 carregado. Inativo até seleção em Ferramentas.");
+    LOG("0.1.2 carregado. Inativo até seleção em Ferramentas.");
     return true;
 }
 void obs_module_unload(void) {

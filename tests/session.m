@@ -19,7 +19,7 @@ uint32_t obs_get_total_frames(void){return metrics.total;}
 uint32_t obs_get_lagged_frames(void){return metrics.lag;}
 uint32_t video_output_get_skipped_frames(const video_t *v){assert(v);return metrics.skipped;}
 void obs_add_raw_video_callback2(const struct video_scale_info *s,uint32_t d,video_cb cb,void *p){
-    assert(!hookCount && d==6 && s->width==640 && s->height==360 && cb==ingest && p==&slot);hookCount++;
+    assert(!hookCount && d==(choice==Smooth ? 2u : 6u) && s->width==640 && s->height==360 && cb==ingest && p==&slot);hookCount++;
 }
 void obs_remove_raw_video_callback(video_cb cb,void *p){assert(hookCount==1 && cb==ingest && p==&slot);hookCount--;}
 void blog(int l,const char *format,...){(void)l;(void)format;}
@@ -36,6 +36,11 @@ static void sendEvent(int eventID){callback(eventID,NULL);}
 int main(void){@autoreleasepool {
     assert(obs_module_load() && callback && tool);
     rec=true;sendEvent(5);assert(!active && enabled);
+    choice=Smooth;sendEvent(5);assert(active && attached && current==Smooth && !enabled);
+    sendEvent(6);assert(!active && !attached && !hookCount && enabled);
+    sendEvent(5);assert(active && hookCount==1 && current==Smooth);
+    simulateNoImage=true;mockTime+=3;tick();assert(!active && enabled && !hookCount);
+    simulateNoImage=false;
     choice=Light;sendEvent(5);assert(active && attached && !enabled);
     sendEvent(6);assert(!active && !attached && enabled);
     enabled=false;sendEvent(5);assert(!active && !enabled);

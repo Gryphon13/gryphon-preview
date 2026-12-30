@@ -18,13 +18,13 @@ static Slot buffer={.lock=PTHREAD_MUTEX_INITIALIZER};
 static void reference(void *p,struct video_data *f){
     (void)p; assert(f->data[0] && f->data[1]);assert(f->data[0][0]==180);atomic_fetch_add(&received,1);
 }
-static void run(int w,int h,int fps,int n){
+static void run(int w,int h,int fps,int n,enum GPMode mode){
     video_t *v=NULL;
     struct video_output_info info={"synthetic",GP_NV12,fps,1,w,h,8,GP_709,1};
     assert(!video_output_open(&v,&info));
     struct video_scale_info small={0};
-    uint32_t d=plan(video_output_get_info(v),&small);
-    assert(d==(unsigned)fps/10);
+    uint32_t d=plan(video_output_get_info(v),&small,mode);
+    assert(d==(unsigned)fps/(mode==Smooth ? 30 : 10));
     resetSlot(&buffer,small);
     atomic_store(&received,0);
     assert(video_output_connect2(v,NULL,1,reference,NULL));
@@ -61,8 +61,13 @@ int main(void) {
     printf("OBS %x, plugin %x carregado por dlopen\n",obs_get_version(),ver());
     struct video_scale_info v={0};
     struct video_output_info i={"test",GP_NV12,60000,1001,1920,1080,8,GP_709,1};
-    assert(plan(&i,&v)==6 && v.width==640 && v.height==360);
-    i.colorspace=4; assert(!plan(&i,&v));i.colorspace=2;i.fps_den=0;assert(!plan(&i,&v));
+    assert(plan(&i,&v,Light)==6 && v.width==640 && v.height==360);
+    assert(plan(&i,&v,Smooth)==2 && v.width==640 && v.height==360);
+    assert(!plan(&i,&v,Off));
+    i.fps_num=24000; assert(plan(&i,&v,Smooth)==1);
+    i.fps_num=120000; assert(plan(&i,&v,Smooth)==4);
+    i.colorspace=4; assert(!plan(&i,&v,Smooth));
+    assert(!plan(&i,&v,Light));i.colorspace=2;i.fps_den=0;assert(!plan(&i,&v,Light));
     Counts c={0}; assert(accumulate(&c,(Counts){100,3,1},(Counts){220,7,2}));
     assert(c.total==120 && c.lag==4 && c.skipped==1);
     assert(!accumulate(&c,(Counts){300,3,1},(Counts){10,0,0}));
@@ -72,7 +77,10 @@ int main(void) {
     int rc=obs_open_module(&mod,"./GryphonPreview.plugin/Contents/MacOS/GryphonPreview","./GryphonPreview.plugin/Contents/Resources");
     printf("obs_open_module rc=%d\n",rc);
     assert(rc==0 && mod && obs_init_module(mod));
-    run(1920,1080,60,180);run(1080,1920,60,60);run(1280,720,30,30);
+    for (int j=0;j<2;j++) {
+        enum GPMode m=j ? Smooth : Light;
+        run(1920,1080,60,180,m);run(1080,1920,60,60,m);run(1280,720,30,30,m);
+    }
     obs_shutdown();
     puts("PASS");
 }
