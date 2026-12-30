@@ -63,3 +63,28 @@ Testes locais de 30 de dezembro de 2026. MacBook Air M4 de 24 GB, OBS 33.0.3, El
 Os denominadores são as variações dos contadores observados pelo plugin. O contador próprio da saída do OBS registrou uma tentativa a menos na segunda amostra. Os dois MOV continham vídeo H.264 em 1080p60 e três trilhas AAC. O estado térmico consultado no macOS ficou nominal nas amostras. Não medimos a temperatura interna do chip.
 
 Para comparar com a 0.1.4, o contador mais amplo, incluindo o tempo de prévia antes e depois de gravar, registrou 475/7.553 (6,3%) em HD 720p30 na versão anterior, 40/7.808 (0,5%) em HD 30 e 33/8.107 (0,4%) em HD 60 na 0.1.5. Não misture essas janelas com as linhas da tabela. O conteúdo, a atividade de outros aplicativos e o estado inicial do Mac variaram. As amostras curtas não demonstram superioridade do modo de 60 FPS, estabilidade em partidas longas ou defeito específico da família M4.
+
+Uma amostra adicional da 0.1.5 com **saída e prévia a 30 FPS** teve 3.159 entregas em 109,65 s (28,8/s), 0 atrasos em 3.290 tentativas e 6 saltos na fila. A saída diferente impede uma comparação direta com 1080p60.
+
+## Entrega em fila serial na 0.1.6
+
+O teste temporário HD 60 passou a entregar a imagem ao renderizador quando o libobs envia um quadro. Uma fila serial trabalha fora da interface. Enquanto uma entrega está em curso, um único aviso pode ficar pendente. Novos quadros substituem o último quadro à espera. Quando o OBS está oculto, o callback pula a cópia após a detecção pelo temporizador da interface. O HD 30 continua ligado à atualização da tela. Nenhuma dessas opções muda a saída do PS5.
+
+Fortnite em 30 de dezembro de 2026, no mesmo Mac e com a mesma configuração de captura 1080p60 descrita acima. O perfil reabriu em HD 30 e o HD 60 foi ativado manualmente para a sessão.
+
+| Medida | Resultado |
+| --- | --- |
+| Entregas ao renderizador durante a gravação | 5.312 em 88,60 s (59,95/s) |
+| Intervalos entre entregas | p95 até 32 ms, p99 até 34 ms, máximo 164,46 ms |
+| Intervalos superiores a 33,33 ms | 61 |
+| Renderizador ocupado | 4 ocorrências |
+| Sem buffer novo, falhas de criação, entradas ocultas, avisos agrupados | 0 em cada contador |
+| Renderização do OBS | 0 atrasos em 5.316 tentativas pelo plugin |
+| Fila de vídeo do OBS | 29 saltos (aprox. 0,55% das tentativas) |
+| Estado térmico do macOS | Nominal nas 16 amostras, em intervalos de aproximadamente 5 s |
+| Uso médio do sistema nas amostras | CPU 51,8%, GPU 71,5% |
+| Arquivo local | H.264, 1920 × 1080, 5.306 quadros em 88,43 s, 60 FPS, três trilhas AAC |
+
+A prévia pareceu fluida e o usuário relatou que o Mac respondeu normalmente. O decodificador leu os 5.306 quadros sem erros. A comparação do brilho a cada 12 pixels nos dois eixos encontrou 8 pares consecutivos iguais na amostra e 245 quase iguais, incluindo os iguais (diferença média inferior a 0,1 em 255). Movimento reduzido também pode gerar essa semelhança. Esses números não identificam sozinhos quadros perdidos.
+
+O histograma usa o relógio monotônico após a entrega, com limites superiores em milissegundos e 251 para valores superiores a 250 ms. As entregas físicas da tela não foram medidas. Um intervalo de oclusão detectada interrompe a série. Compare modos mantendo o visor visível. A média inclui o tempo de gravação inteiro. A taxa de saltos na fila foi um pouco maior que na amostra HD 60 anterior (0,45%). As partidas e a carga de outros aplicativos variaram. Este ensaio curto não demonstra estabilidade em sessões longas.

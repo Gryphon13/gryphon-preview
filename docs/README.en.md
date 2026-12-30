@@ -4,6 +4,8 @@
 
 # Gryphon Preview
 
+**Test branch 0.1.6** · Select **Ferramentas → Gryphon Preview… → Testar HD (60 FPS)** for a temporary trial. The new serial queue submitted 59.95 samples/s in one short Fortnite recording on an M4 MacBook Air. The longest gap was 164 ms. See the [test conditions](measurements.md#entrega-em-fila-serial-na-016). The published 0.1.1 download remains unchanged.
+
 An experimental OBS Studio plugin for local SDR recording on Apple Silicon. Compare the standard OBS preview, a small floating preview capped at 10 FPS (or 30 FPS in local build 0.1.2), and no preview. The plugin leaves your recording frame rate setting alone. Copying and scaling video has a cost, so the small preview can be slower on some systems.
 
 I built this for my **Clã Souza Games** setup. Sometimes my entire Mac felt sluggish during recording. I play on the TV or phone and only need an occasional look at framing. I wanted to measure how much the preview contributed.

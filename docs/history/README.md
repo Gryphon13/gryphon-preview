@@ -9,7 +9,8 @@ A linha estável começa em [v0.1.1](https://github.com/Gryphon13/gryphon-previe
 | 0.1.2 | Prévia fluida 360p30 sincronizada com a tela | Fontes e testes recuperados do backup |
 | 0.1.3 | Área central, abertura por perfil, teste temporário de 60 FPS | Descrição e implementação herdada pela 0.1.4. Sem cópia isolada confirmada |
 | 0.1.4 | HD 720p30 por conversão para BGRA e correção de abertura | Código e testes completos do ponto de partida |
-| 0.1.5 | NV12 direto até 1080p, teste HD 60 e contadores por gravação | Código experimental nesta branch |
+| 0.1.5 | NV12 direto até 1080p, teste HD 60 e contadores por gravação | Referência anterior à fila serial |
+| 0.1.6 | Entrega de HD 60 fora da interface, suspensão quando oculta e métricas de intervalo | Implementação, testes e medição com Fortnite |
 
 ## Recuperar o protótipo
 

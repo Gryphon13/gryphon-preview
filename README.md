@@ -4,13 +4,15 @@
 
 # Gryphon Preview
 
-**Branch de testes** · [Evolução de 0.1.0 a 0.1.5](docs/history/README.md) · [Compilar no Mac](CONTRIBUTING.md)
+**Branch de testes** · [Evolução de 0.1.0 a 0.1.6](docs/history/README.md) · [Compilar no Mac](CONTRIBUTING.md)
 
 O download da versão 0.1.1 mantém o comportamento original. Para testar a prévia HD, compile o código desta branch.
 
 Plugin experimental para comparar o desempenho do OBS Studio em gravações locais no Mac. Você pode manter a prévia normal, acompanhar o enquadramento em uma prévia de 10, 30 ou 60 FPS na compilação local ou desligar a prévia durante a gravação. A taxa de quadros configurada para o vídeo permanece igual.
 
 Criei o Gryphon Preview para resolver um problema no meu próprio setup do **Clã Souza Games**. Em algumas gravações, até o resto do Mac ficava lento. Em outras, a mesma máquina gravava sem dificuldade. Como jogo pela TV ou pelo iPhone, só preciso olhar o OBS de vez em quando para conferir a captura e a câmera. Quis medir quanto custa manter aquela janela atualizada a cada quadro.
+
+> **Teste de Fortnite na 0.1.6** · Em uma gravação de 88,60 s em 1080p60, o modo HD 60 entregou 59,95 imagens/s ao renderizador. A maior pausa foi de 164 ms. O OBS registrou 0 atrasos de renderização e 29 saltos na fila. A opção continua temporária. [Medições e limites](docs/measurements.md#entrega-em-fila-serial-na-016).
 
 > **Teste de Fortnite na 0.1.5** · O plugin recebeu a saída 1080p60 em NV12 e enviou, em média, 28,3 e 39,2 imagens por segundo ao renderizador nos modos HD 30 e HD 60. O HD 60 continua experimental. Veja [resultados e limites](docs/measurements.md#fortnite-no-ps5).
 
@@ -23,7 +25,7 @@ Criei o Gryphon Preview para resolver um problema no meu próprio setup do **Cl�
 | Gravação | MacBook Air M4, 24 GB, macOS 27.2.1, OBS Studio 33.0.3 nativo, OpenGL, Apple VT H.264, 1080p60 SDR | Ambiente de desenvolvimento |
 | Clash Royale, vertical | iPhone 17 Pro Max ligado por USB-C ao Mac, janela do QuickTime Player capturada pelo OBS | Comparação concluída na 0.1.0, sem câmera |
 | Brawl Stars, horizontal | Mesmo iPhone e captura da janela do QuickTime | Teste planejado |
-| Fortnite | PS5, Elgato 4K X, SteelSeries e MacBook Air M4 | Duas gravações em 1080p60, sem facecam |
+| Fortnite | PS5, Elgato 4K X, SteelSeries e MacBook Air M4 | Amostras em 1080p60 e 1080p30, sem facecam |
 | GTA VI | PS5 → Elgato 4K X → LG OLED C6 de 55″, com a Elgato conectada por USB-C ao Mac | Comparação pendente, com e sem câmera |
 | Câmera e áudio | Câmera integrada do MacBook Air, Bowers & Wilkins Px8 S2 no mobile e SteelSeries Arctis Nova Pro Omni Wireless no console | Contexto de uso. Nenhum desses acessórios é obrigatório |
 
@@ -39,7 +41,7 @@ A versão 0.1.1 é para **Apple Silicon (arm64), macOS 14 ou posterior e OBS Stu
 
 Para desinstalar, encerre o OBS e abra **Remover.command**. Ele move o pacote para uma pasta de backup em Downloads. O instalador também preserva a versão 0.1.0 original ao atualizar.
 
-## Branch experimental 0.1.5
+## Branch experimental 0.1.6
 
 No menu **Ferramentas → Gryphon Preview…**, marque **Abrir a 30 FPS com este perfil** e escolha **Prévia fluida (30 FPS)** ou **HD (30 FPS)**. Sem a marcação, a escolha vale apenas para a sessão. A imagem ocupa o visor central antes, durante e depois de gravar, preservando a proporção. Se o visor não estiver disponível, o plugin tenta uma janela flutuante. A prévia contínua usa recursos mesmo quando você não está gravando.
 

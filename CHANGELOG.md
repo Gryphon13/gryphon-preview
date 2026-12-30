@@ -1,5 +1,11 @@
 # Histórico de versões / Changelog
 
+## 0.1.6 · Branch de testes
+
+O modo temporário HD 60 entrega o quadro NV12 mais recente em uma fila serial. A prévia deixa de copiar quadros quando a janela está oculta. Os registros incluem p95, p99 e maior intervalo entre entregas durante a gravação. O HD 30 continua com o método anterior.
+
+Temporary HD 60 now submits the latest NV12 frame on a serial queue. Hidden previews skip copies. Recording logs report p95, p99 and maximum submission gaps. HD 30 retains its existing display loop.
+
 ## 0.1.5 · Branch de testes
 
 A prévia HD aceita NV12 SDR Rec. 709 diretamente até 1080p, preservando a faixa de vídeo. Oferece teste temporário de HD 60 FPS e mede separadamente a fila no período de gravação contínua. O modo fluido e o comparativo original permanecem disponíveis.
