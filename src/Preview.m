@@ -4,7 +4,9 @@
 #include "frames.h"
 #ifndef GP_MOCK
 #import <AVFoundation/AVFoundation.h>
-#include "nv12.h"
+#include "delivery.h"
+static GPDelivery delivery;
+static uint64_t hiddenSeen, recHidden, recMerged;
 static NVMailbox mailbox={.lock=PTHREAD_MUTEX_INITIALIZER};
 static AVSampleBufferDisplayLayer *videoLayer;
 static bool direct;
@@ -89,12 +91,18 @@ static Counts counts(void) {
     video_t *v=obs_get_video();
     return (Counts){obs_get_total_frames(),obs_get_lagged_frames(),v?video_output_get_skipped_frames(v):0};
 }
+static double recTime;
 static void detach(void) {
+    recTime=0;
     [displayLink invalidate]; displayLink=nil;
     if(attached){
 #ifndef GP_MOCK
         if(direct){
-            obs_remove_raw_video_callback(ingestNV,&mailbox);
+            if(delivery.queue){
+                obs_remove_raw_video_callback(gpReceive,&delivery);
+                gpEnd(&delivery);
+                drawn=delivery.sent;
+            }else obs_remove_raw_video_callback(ingestNV,&mailbox);
             slot.received=mailbox.received;
             LOG("NV12: %llu substituições de prévia antes de exibir.",mailbox.overwritten);
             [videoLayer removeFromSuperlayer];videoLayer=nil;
@@ -199,7 +207,7 @@ static void showPanel(uint32_t w,uint32_t h) {
     }
     [panel orderFront:nil];
     }else LOG("Prévia integrada à área central.");
-    if(fluid(choice)) {
+    if(fluid(choice) && choice!=HD60) {
         NSView *driver=docked?mainContent():view;
         displayLink=[driver displayLinkWithTarget:view selector:@selector(refreshPreview:)];
         [displayLink addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
@@ -212,16 +220,7 @@ static void drawLatest(void) {
         if(!renderer.readyForMoreMediaData)return;
         CVPixelBufferRef image=takeNV(&mailbox);
         if(!image)return;
-        CMSampleTimingInfo time={kCMTimeInvalid,CMClockGetTime(CMClockGetHostTimeClock()),kCMTimeInvalid};
-        CMSampleBufferRef sample=NULL;
-        if(CMSampleBufferCreateReadyWithImageBuffer(NULL,image,mailbox.description,&time,&sample)==noErr){
-            CFArrayRef entries=CMSampleBufferGetSampleAttachmentsArray(sample,true);
-            CFDictionarySetValue((CFMutableDictionaryRef)CFArrayGetValueAtIndex(entries,0),
-                                 kCMSampleAttachmentKey_DisplayImmediately,kCFBooleanTrue);
-            [renderer enqueueSampleBuffer:sample];
-            CFRelease(sample);
-            lastImage=now();drawn++;
-        }
+        if(gpEnqueue(renderer,&mailbox,image)){lastImage=now();drawn++;}
         CVPixelBufferRelease(image);
         return;
     }
@@ -248,10 +247,11 @@ static void drawLatest(void) {
 #endif
 static bool apply(enum GPMode m) {
     if (current!=m) detach();
+    struct video_scale_info dst={0};
+    uint32_t divisor=0;
     if((m==Light || fluid(m)) && !attached) {
         video_t *v=obs_get_video();
-        struct video_scale_info dst={0};
-        uint32_t divisor=plan(v?video_output_get_info(v):NULL,&dst,m);
+        divisor=plan(v?video_output_get_info(v):NULL,&dst,m);
         if (!divisor) { finish(@"Formato fora do teste SDR. Prévia restaurada."); return false; }
 #ifndef GP_MOCK
         // Match the output exactly so libobs never invokes its BGRA scaler.
@@ -265,7 +265,8 @@ static bool apply(enum GPMode m) {
         drawn=0; previewStart=lastImage=now();
 #ifndef GP_MOCK
         if(direct){
-            obs_add_raw_video_callback2(&dst,divisor,ingestNV,&mailbox);
+            // For HD60 wait for showPanel to construct the renderer first.
+            if(m!=HD60)obs_add_raw_video_callback2(&dst,divisor,ingestNV,&mailbox);
             LOG("NV12 direto %ux%u, faixa %d",dst.width,dst.height,dst.range);
         }else
 #endif
@@ -278,7 +279,17 @@ static bool apply(enum GPMode m) {
 #endif
     if (obs_frontend_preview_enabled()!=(m==Native)) obs_frontend_set_preview_enabled(m==Native);
     current=m;
-    if(attached && !view)showPanel(slot.width,slot.height);
+    if(attached && !view){
+        showPanel(slot.width,slot.height);
+#ifndef GP_MOCK
+        if(m==HD60){
+            hiddenSeen=0;
+            gpBegin(&delivery,&mailbox,videoLayer.sampleBufferRenderer);
+            obs_add_raw_video_callback2(&dst,divisor,gpReceive,&delivery);
+            LOG("HD 60: entrega NV12 em fila serial, sem temporizador da interface.");
+        }
+#endif
+    }
     measuring=false; began=now();
     LOG("Modo %s",mode_name(current));
     return true;
@@ -304,6 +315,15 @@ static void tick(void) {
         NSWindow *window=view.window;
 #ifndef GP_MOCK
         if(docked)window=mainContent().window;
+#endif
+#ifndef GP_MOCK
+        if(delivery.queue) {
+            bool hidden=!window.visible || !(window.occlusionState & NSWindowOcclusionStateVisible);
+            gpVisibility(&delivery,hidden);
+            uint64_t sent=delivery.sent, skipped=delivery.hiddenInputs;
+            if(sent!=drawn || skipped!=hiddenSeen)lastImage=now();
+            drawn=sent;hiddenSeen=skipped;
+        }else
 #endif
         if(!displayLink) drawLatest();
         else if(!window.visible || !(window.occlusionState & NSWindowOcclusionStateVisible)) {
@@ -414,7 +434,6 @@ static void menu(void *unused) {
 }
 static Counts recStart;
 static uint64_t recDrawn;
-static double recTime;
 static void event(int ev,void *unused) {
     (void)unused;
     if(!NSThread.isMainThread) {LOG("Evento fora da interface ignorado: %d",ev);return;}
@@ -431,10 +450,31 @@ static void event(int ev,void *unused) {
         [resultsWindow orderOut:nil];
         pendingReport=false;
         start();
-        if(continuous){recTime=now();recDrawn=drawn;recStart=counts();}
+        if(continuous){
+#ifndef GP_MOCK
+            if(delivery.queue){
+                gpSnapshot(&delivery,true);
+                recHidden=delivery.hiddenInputs;recMerged=delivery.merged;
+                drawn=delivery.sent;
+            }
+#endif
+            recTime=now();recDrawn=drawn;recStart=counts();
+        }
     }
     if(ev==GP_REC_STOP && continuous && recTime>0 && drawn>=recDrawn) {
-        LOG("Durante gravação %s: %llu atualizações em %.2f s",mode_name(current),drawn-recDrawn,now()-recTime);
+        uint64_t submissions=drawn-recDrawn;
+#ifndef GP_MOCK
+        if(delivery.queue){
+            GPStats s=gpSnapshot(&delivery,false);
+            submissions=s.pace.sent;
+            LOG("HD 60 intervalos em ms: p95=%u p99=%u max=%.2f acima de 33,33 ms=%llu",
+                gpPercentile(&s.pace,95),gpPercentile(&s.pace,99),s.pace.longest/1e6,s.pace.gaps);
+            uint64_t hidden=delivery.hiddenInputs-recHidden, merged=delivery.merged-recMerged;
+            LOG("HD 60: ocupado=%llu sem buffer novo=%llu erro=%llu ocultos=%llu avisos agrupados=%llu",
+                s.busy,s.unavailable,s.failed,hidden,merged);
+        }
+#endif
+        LOG("Durante gravação %s: %llu atualizações em %.2f s",mode_name(current),submissions,now()-recTime);
         Counts delta={0};
         if(accumulate(&delta,recStart,counts()))
             LOG("Somente gravação: render=%u/%u, fila=%u",delta.lag,delta.total,delta.skipped);
@@ -455,7 +495,7 @@ bool obs_module_load(void) {
     if((obs_get_version()>>24)!=33)return false;
     obs_frontend_add_tools_menu_item("Gryphon Preview…",menu,NULL);
     obs_frontend_add_event_callback(event,NULL);
-    LOG("0.1.5 carregado. Abertura por perfil.");
+    LOG("0.1.6 carregado. Abertura por perfil.");
     return true;
 }
 void obs_module_unload(void) {

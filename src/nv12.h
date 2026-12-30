@@ -6,7 +6,7 @@
 #include <CoreVideo/CoreVideo.h>
 #include <CoreMedia/CoreMedia.h>
 
-// Single latest-frame mailbox. Only the display thread allocates buffers.
+// Single latest-frame mailbox. Only the consumer allocates replacement buffers.
 // libobs owns both input planes until the callback returns.
 typedef struct {
     pthread_mutex_t lock;
@@ -58,10 +58,10 @@ static bool openMailbox(NVMailbox *m, const struct video_output_info *i) {
     }
     return true;
 }
-static void ingestNV(void *arg,struct video_data *f) {
-    NVMailbox *m=arg;
+static bool gpCopyNV(NVMailbox *m,struct video_data *f) {
     if(!f || !f->data[0] || !f->data[1] || f->linesize[0]<m->width ||
-       f->linesize[1]<m->width || pthread_mutex_trylock(&m->lock))return;
+       f->linesize[1]<m->width || pthread_mutex_trylock(&m->lock))return false;
+    bool copied=false;
     CVPixelBufferRef p=m->writable;
     if(p && !CVPixelBufferLockBaseAddress(p,0)){
         for(int plane=0;plane<2;plane++){
@@ -71,9 +71,13 @@ static void ingestNV(void *arg,struct video_data *f) {
             else for(size_t y=0;y<rows;y++)memcpy(dst+y*step,f->data[plane]+y*f->linesize[plane],m->width);
         }
         CVPixelBufferUnlockBaseAddress(p,0);
-        m->received++;m->overwritten+=m->fresh;m->fresh=true;
+        m->received++;m->overwritten+=m->fresh;m->fresh=true;copied=true;
     }
     pthread_mutex_unlock(&m->lock);
+    return copied;
+}
+static inline void ingestNV(void *arg,struct video_data *f) {
+    gpCopyNV(arg,f);
 }
 static CVPixelBufferRef takeNV(NVMailbox *m) {
     if(pthread_mutex_trylock(&m->lock))return NULL;
