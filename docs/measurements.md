@@ -113,3 +113,22 @@ Na janela da live, que durou 146,99 s dentro da segunda gravação, a prévia re
 Decodificamos as amostras de vídeo dos dois MOVs ignorando a lista de edição do contêiner. A comparação de luminância a cada quatro pixels nos dois eixos encontrou 0 e 12 pares consecutivos iguais, respectivamente. No segundo teste, o maior trecho de igualdade exata na grade durou um intervalo de quadro. Com diferença média inferior a 0,1 em 255, foram 689 e 947 pares quase iguais. A facecam pode mudar quando o jogo está parado e vice-versa. A contagem não isola a fluidez do jogo. Não detectamos quadros pretos pelo critério de luminância média abaixo de 23 e menos de 1% da grade acima de 36.
 
 A referência sem câmera da 0.1.6 teve 0,55% de saltos na fila. As partidas, versões e cargas de fundo variaram. Os testes foram curtos e as amostras térmicas cobriram parte de cada sessão. Para isolar o custo da câmera, repetir com a mesma sequência primeiro em 1080p e depois em 720p30, mantendo a saída em 1080p60. Comparar em seguida a prévia HD 30 com HD 60 sob a mesma carga de transmissão.
+
+## 0.1.8 com câmera a 720p30 e saída a 1080p60
+
+Teste de Fortnite em 30 de dezembro de 2026, no mesmo MacBook Air M4 com PS5 e Elgato 4K X. O log de captura confirmou NV12 1280 × 720 a 30 FPS na câmera integrada. A área de 392 × 392 pixels após o recorte ocupou cerca de 161 × 161 na composição. A prévia e as duas saídas permaneceram em 1920 × 1080 a 60 FPS. Usamos H.264 por hardware com 20 Mb/s no arquivo e 12 Mb/s na transmissão privada.
+
+| Medida | Gravação inteira | Período da live dentro da gravação |
+| --- | ---: | ---: |
+| Duração medida pelo plugin | 199,24 s | 192,76 s |
+| Entregas da prévia | 11.941 (59,93/s) | 11.554 (59,94/s) |
+| Atrasos de renderização / tentativas | 3 / 11.953 | 3 / 11.566 |
+| Saltos na fila de vídeo / tentativas | 408 (3,41%) | 322 (2,78%) |
+
+Os intervalos de entrega na gravação tiveram p95 de 28 ms, p99 de 41 ms e máximo de 384,65 ms. Houve 231 intervalos acima de 33,33 ms, três ocorrências de renderizador ocupado e nenhuma tentativa de recuperação. A nova rotina de recuperação foi exercitada em teste automatizado. Não foi necessária nesta partida.
+
+O macOS indicou estado térmico nominal nas 30 amostras, coletadas a cada cinco segundos a partir de cerca de 46 segundos de gravação. CPU e GPU do sistema tiveram médias de 49,0% e 70,8%. O OBS não registrou descartes de rede. O YouTube listou o replay como privado, com 3 min 11 s e processamento pendente.
+
+O MOV contém 11.936 quadros de vídeo em 198,93 s. Todos foram decodificados sem erros. Pelo mesmo critério de luminância da 0.1.7, houve zero quadros pretos, 26 pares consecutivos iguais na grade e 1.070 quase iguais. A maior sequência teve 23 repetições na grade (cerca de 383 ms), terminando em 198,45 s, após a parada da transmissão. O pico da mistura AAC decodificada atingiu +0,9 dBFS. As fontes já chegam misturadas pela entrada analógica.
+
+Na gravação simultânea anterior, a fila registrou 7,04% de saltos na janela de gravação. Nesta, foram 3,41%. Esse indicador compartilhado não representa perdas no arquivo ou na rede. A fila melhorou, mas o p99 da prévia passou de 35 para 41 ms e a pausa máxima aumentou. A versão, a câmera e a partida mudaram juntas, impedindo atribuir a diferença a um único fator.
