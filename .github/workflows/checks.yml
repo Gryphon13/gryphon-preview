@@ -1,5 +1,11 @@
 name: macOS checks
-on: [push, pull_request]
+on:
+  push:
+    # Preview branches use preview.yml. Keep all tags, including release tags.
+    branches-ignore: ['preview/**']
+    tags: ['**']
+  pull_request:
+  workflow_call:
 permissions:
   contents: read
 jobs:

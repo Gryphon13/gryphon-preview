@@ -1,0 +1,16 @@
+name: Preview macOS checks
+on:
+  push:
+    branches: ['preview/**']
+    # A documentation update must not cancel the last code check.
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+permissions:
+  contents: read
+concurrency:
+  group: preview-macos-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
