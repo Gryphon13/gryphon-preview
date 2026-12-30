@@ -1,5 +1,11 @@
 # Histórico de versões / Changelog
 
+## 0.1.7 · Branch de testes
+
+A prévia HD 60, se ativada antes da conexão, permanece durante a transmissão. O plugin mede transmissão e gravação em intervalos independentes e registra falhas de entrega quando a prévia para de atualizar.
+
+HD 60 can remain active across a stream start. Independent counters cover simultaneous recording and streaming. Stalled delivery now logs renderer and buffer counters.
+
 ## 0.1.6 · Branch de testes
 
 O modo temporário HD 60 entrega o quadro NV12 mais recente em uma fila serial. A prévia deixa de copiar quadros quando a janela está oculta. Os registros incluem p95, p99 e maior intervalo entre entregas durante a gravação. O HD 30 continua com o método anterior.

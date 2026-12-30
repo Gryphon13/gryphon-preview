@@ -4,7 +4,7 @@
 
 # Gryphon Preview
 
-**Branch de testes** · [Evolução de 0.1.0 a 0.1.6](docs/history/README.md) · [Compilar no Mac](CONTRIBUTING.md)
+**Branch de testes** · [Evolução de 0.1.0 a 0.1.7](docs/history/README.md) · [Compilar no Mac](CONTRIBUTING.md)
 
 O download da versão 0.1.1 mantém o comportamento original. Para testar a prévia HD, compile o código desta branch.
 
@@ -41,11 +41,13 @@ A versão 0.1.1 é para **Apple Silicon (arm64), macOS 14 ou posterior e OBS Stu
 
 Para desinstalar, encerre o OBS e abra **Remover.command**. Ele move o pacote para uma pasta de backup em Downloads. O instalador também preserva a versão 0.1.0 original ao atualizar.
 
-## Branch experimental 0.1.6
+## Branch experimental 0.1.7
 
 No menu **Ferramentas → Gryphon Preview…**, marque **Abrir a 30 FPS com este perfil** e escolha **Prévia fluida (30 FPS)** ou **HD (30 FPS)**. Sem a marcação, a escolha vale apenas para a sessão. A imagem ocupa o visor central antes, durante e depois de gravar, preservando a proporção. Se o visor não estiver disponível, o plugin tenta uma janela flutuante. A prévia contínua usa recursos mesmo quando você não está gravando.
 
 **Testar HD (60 FPS)** ou **Testar 360p (60 FPS)** vale para a sessão. Deixe a caixa marcada para preservar a escolha automática anterior de 30 FPS. Para editar a cena, escolha **Padrão do OBS**. Isso também cancela a abertura automática para esse perfil. Nenhuma opção inicia a gravação ou transmissão.
+
+**Teste em live na 0.1.7** · Selecione **Testar HD (60 FPS)** antes de conectar ao serviço de transmissão. Apenas essa opção mantém a prévia do plugin ao entrar ao vivo. O registro mede entregas da prévia e contadores de vídeo do OBS entre os eventos de início e fim da conexão. A estatística de rede deve ser consultada separadamente. Para comparar com uma gravação simultânea, mantenha a janela visível e não troque de modo durante o ensaio.
 
 ## Comparação em 70 segundos
 
@@ -66,7 +68,7 @@ No menu **Ferramentas → Gryphon Preview…**, marque **Abrir a 30 FPS com este
 | Sem prévia | Desliga a prévia durante a gravação e tenta restaurá-la ao final. |
 | Comparar 60 s | Compara o padrão, a prévia de 10 FPS e o modo sem prévia. A gravação segue até você pará-la. |
 
-Reabrir o menu interrompe o modo ativo. Fechar sem escolher restaura a prévia contínua. Pausa, transmissão e Modo Estúdio também interrompem a intervenção. A miniatura serve para conferir o enquadramento. Ela não permite editar a cena e não é adequada para jogar ou avaliar sincronismo fino.
+Reabrir o menu interrompe o modo ativo. Fechar sem escolher restaura a prévia contínua. Pausa e Modo Estúdio encerram a prévia do plugin. Iniciar transmissão também a encerra, exceto no teste HD 60. A miniatura serve para conferir o enquadramento. Ela não permite editar a cena e não é adequada para jogar ou avaliar sincronismo fino.
 
 ## Primeiro resultado real
 

@@ -25,7 +25,7 @@ extern void obs_frontend_set_preview_enabled(bool);
 extern void obs_frontend_add_tools_menu_item(const char *,void (*)(void *),void *);
 extern void obs_frontend_add_event_callback(void (*)(int,void *),void *);
 extern void obs_frontend_remove_event_callback(void (*)(int,void *),void *);
-enum { GP_LIVE_START=0, GP_REC_START=5, GP_REC_STOPPING=6, GP_REC_STOP=7, GP_SCENE=8,
+enum { GP_LIVE_START=0, GP_LIVE_STARTED=1, GP_LIVE_STOPPED=3, GP_REC_START=5, GP_REC_STOPPING=6, GP_REC_STOP=7, GP_SCENE=8,
        GP_COLLECTION=13, GP_PROFILE=15, GP_EXIT=17, GP_STUDIO=22, GP_STUDIO_OFF=23, GP_CLEANUP=25, GP_LOADED=26, GP_PROFILE_CHANGING=35, GP_COLLECTION_CHANGING=34,
        GP_PAUSE=27, GP_SHUTDOWN=36 };
 extern void *obs_frontend_get_main_window_handle(void);

@@ -4,7 +4,9 @@
 
 # Gryphon Preview
 
-**Test branch 0.1.6** · Select **Ferramentas → Gryphon Preview… → Testar HD (60 FPS)** for a temporary trial. The new serial queue submitted 59.95 samples/s in one short Fortnite recording on an M4 MacBook Air. The longest gap was 164 ms. See the [test conditions](measurements.md#entrega-em-fila-serial-na-016). The published 0.1.1 download remains unchanged.
+**Test branch 0.1.7** · Select HD 60 before connecting to a streaming service to keep the preview during streaming. Only an already active HD 60 session can continue. The plugin never starts a stream. Network drops must be checked separately.
+
+**Version 0.1.6** · Select **Ferramentas → Gryphon Preview… → Testar HD (60 FPS)** for a temporary trial. The new serial queue submitted 59.95 samples/s in one short Fortnite recording on an M4 MacBook Air. The longest gap was 164 ms. See the [test conditions](measurements.md#entrega-em-fila-serial-na-016). The published 0.1.1 download remains unchanged.
 
 An experimental OBS Studio plugin for local SDR recording on Apple Silicon. Compare the standard OBS preview, a small floating preview capped at 10 FPS (or 30 FPS in local build 0.1.2), and no preview. The plugin leaves your recording frame rate setting alone. Copying and scaling video has a cost, so the small preview can be slower on some systems.
 

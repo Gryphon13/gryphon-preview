@@ -91,8 +91,31 @@ static Counts counts(void) {
     video_t *v=obs_get_video();
     return (Counts){obs_get_total_frames(),obs_get_lagged_frames(),v?video_output_get_skipped_frames(v):0};
 }
-static double recTime;
+static double recTime,liveTime;
+static bool liveMeasured;
+static Counts liveStart;
+static uint64_t liveDrawn;
+static bool livePreview(void) {
+    // Session-only opt-in. Only keep a running HD60 preview across live start.
+    return active && continuous && attached && current==HD60 && !testing;
+}
+static uint64_t delivered(void) {
+#ifndef GP_MOCK
+    if(delivery.queue)return delivery.sent;
+#endif
+    return drawn;
+}
+static void endLiveMeasurement(bool interrupted) {
+    if(!liveMeasured)return;
+    liveMeasured=false;
+    Counts delta={0};
+    uint64_t end=delivered();
+    if(end>=liveDrawn && accumulate(&delta,liveStart,counts()))
+        LOG("Transmissão HD 60%s: %llu entregas em %.2f s, render=%u/%u, fila=%u",
+            interrupted?" (parcial)":"",end-liveDrawn,now()-liveTime,delta.lag,delta.total,delta.skipped);
+}
 static void detach(void) {
+    endLiveMeasurement(true);
     recTime=0;
     [displayLink invalidate]; displayLink=nil;
     if(attached){
@@ -296,7 +319,7 @@ static bool apply(enum GPMode m) {
 }
 static void tick(void) {
     if(!active) return;
-    if((!continuous && !obs_frontend_recording_active()) || obs_frontend_streaming_active() ||
+    if((!continuous && !obs_frontend_recording_active()) || (obs_frontend_streaming_active() && !livePreview()) ||
        obs_frontend_recording_paused() || obs_frontend_preview_program_mode_active()) {
         finish(@"Mudança no estado do OBS."); return;
     }
@@ -343,7 +366,16 @@ static void tick(void) {
             if(fresh) lastImage=now();
             }
         }
-        if(now()-lastImage>2.5) {finish(@"Miniatura sem quadros. Volta à prévia do OBS.");return;}
+        if(now()-lastImage>2.5) {
+#ifndef GP_MOCK
+            if(delivery.queue){
+                GPStats stalled=gpSnapshot(&delivery,false);
+                LOG("HD 60 sem avanço: ocupado=%llu sem buffer novo=%llu erro=%llu",
+                    stalled.busy,stalled.unavailable,stalled.failed);
+            }
+#endif
+            finish(@"Miniatura sem quadros. Volta à prévia do OBS.");return;
+        }
     }
     if(!testing) return;
     double elapsed=now()-began;
@@ -416,7 +448,7 @@ static void menu(void *unused) {
     a.messageText=@"Gryphon Preview  ·  OBS 33";
     a.informativeText=[NSString stringWithFormat:
       @"Modo atual: %@. A gravação mantém a taxa do OBS.\n\n"
-      @"Escolha HD para ver mais detalhes ou Fluida para reduzir a carga. A opção abaixo salva sua escolha neste perfil. O teste de 60 FPS é temporário. Para editar a cena, selecione Padrão do OBS.\n\n%@",
+      @"Escolha HD para ver mais detalhes ou Fluida para reduzir a carga. A opção abaixo salva sua escolha neste perfil. O HD 60 é temporário e permanece ativo se você iniciar uma live. Para editar a cena, selecione Padrão do OBS.\n\n%@",
       [NSString stringWithUTF8String:mode_name(choice)],report?:@"As opções de 10 FPS, sem prévia e comparação atuam durante a gravação."];
     for(NSString *title in @[@"Fechar",@"Prévia fluida (30 FPS)",@"Prévia leve (10 FPS)",@"Sem prévia",@"Comparar 60 s",@"Padrão do OBS",@"Testar 360p (60 FPS)",@"HD (30 FPS)",@"Testar HD (60 FPS)"])
         [a addButtonWithTitle:title];
@@ -446,6 +478,11 @@ static void event(int ev,void *unused) {
         if(ev==GP_PROFILE || ev==GP_COLLECTION)scheduleOpen();
         return;
     }
+    if(ev==GP_LIVE_STARTED && livePreview() && !liveMeasured){
+        liveStart=counts();liveDrawn=delivered();liveTime=now();liveMeasured=true;
+        LOG("Transmissão iniciada com HD 60 já ativo.");
+    }
+    if(ev==GP_LIVE_STOPPED)endLiveMeasurement(false);
     if(ev==GP_REC_START) {
         [resultsWindow orderOut:nil];
         pendingReport=false;
@@ -480,7 +517,7 @@ static void event(int ev,void *unused) {
             LOG("Somente gravação: render=%u/%u, fila=%u",delta.lag,delta.total,delta.skipped);
         recTime=0;
     }
-    if((!continuous && (ev==GP_REC_STOPPING || ev==GP_REC_STOP)) || ev==GP_LIVE_START || ev==GP_STUDIO ||
+    if((!continuous && (ev==GP_REC_STOPPING || ev==GP_REC_STOP)) || (ev==GP_LIVE_START && !livePreview()) || ev==GP_STUDIO ||
        ev==GP_PAUSE || (testing && ev==GP_SCENE))
         finish(@"Parada ou alteração da sessão.");
     if(ev==GP_REC_STOP) presentReport();
@@ -495,7 +532,7 @@ bool obs_module_load(void) {
     if((obs_get_version()>>24)!=33)return false;
     obs_frontend_add_tools_menu_item("Gryphon Preview…",menu,NULL);
     obs_frontend_add_event_callback(event,NULL);
-    LOG("0.1.6 carregado. Abertura por perfil.");
+    LOG("0.1.7 carregado. Abertura por perfil.");
     return true;
 }
 void obs_module_unload(void) {

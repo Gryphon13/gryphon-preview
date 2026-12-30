@@ -11,6 +11,7 @@ A linha estável começa em [v0.1.1](https://github.com/Gryphon13/gryphon-previe
 | 0.1.4 | HD 720p30 por conversão para BGRA e correção de abertura | Código e testes completos do ponto de partida |
 | 0.1.5 | NV12 direto até 1080p, teste HD 60 e contadores por gravação | Referência anterior à fila serial |
 | 0.1.6 | Entrega de HD 60 fora da interface, suspensão quando oculta e métricas de intervalo | Implementação, testes e medição com Fortnite |
+| 0.1.7 | HD 60 durante transmissão iniciada pelo usuário | Contadores independentes e testes com gravação simultânea |
 
 ## Recuperar o protótipo
 
