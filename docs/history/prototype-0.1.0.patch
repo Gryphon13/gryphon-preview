@@ -1,0 +1,122 @@
+diff --git a/src/Info.plist b/src/Info.plist
+index 430b5de..f87aa57 100644
+--- a/src/Info.plist
++++ b/src/Info.plist
+@@ -8,4 +8,4 @@
+ <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+-<key>CFBundleShortVersionString</key><string>0.1.1</string>
+-<key>CFBundleVersion</key><string>2</string>
++<key>CFBundleShortVersionString</key><string>0.1.0</string>
++<key>CFBundleVersion</key><string>1</string>
+ <key>LSMinimumSystemVersion</key><string>14.0</string>
+diff --git a/src/Preview.m b/src/Preview.m
+index 99c5139..d44e7fc 100644
+--- a/src/Preview.m
++++ b/src/Preview.m
+@@ -10,36 +10,4 @@
+ static NSString *report;
+-static NSPanel *resultsWindow;
+-static bool pendingReport, exiting;
+-#ifdef GP_MOCK
+-static int presentations;
+-#endif
+-static void presentReport(void) {
+-    if(!pendingReport || !report || exiting || obs_frontend_streaming_active())return;
+-    pendingReport=false;
+-#ifdef GP_MOCK
+-    presentations++;
+-#else
+-    // Non-modal. Don't block the OBS recording-stopped callback.
+-    if(!resultsWindow) {
+-        resultsWindow=[[NSPanel alloc] initWithContentRect:NSMakeRect(0,0,510,212)
+-            styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable
+-            backing:NSBackingStoreBuffered defer:NO];
+-        resultsWindow.title=@"Gryphon Preview  ·  Resultado da comparação";
+-        resultsWindow.releasedWhenClosed=NO;
+-        resultsWindow.floatingPanel=YES;
+-        resultsWindow.hidesOnDeactivate=YES;
+-        [resultsWindow center];
+-    }
+-    NSTextField *label=[NSTextField wrappingLabelWithString:report];
+-    label.frame=NSMakeRect(22,18,466,170);
+-    label.font=[NSFont monospacedDigitSystemFontOfSize:14 weight:NSFontWeightRegular];
+-    label.selectable=YES;
+-    for(NSView *child in [resultsWindow.contentView.subviews copy]) [child removeFromSuperview];
+-    [resultsWindow.contentView addSubview:label];
+-    [resultsWindow orderFront:nil];
+-    LOG("Janela de resultado solicitada após a gravação.");
+-#endif
+-}
+ static enum GPMode choice=Native, current=Native;
+-static bool active, testing, attached, originallyOn, measuring, deferredRestore;
++static bool active, testing, attached, originallyOn, measuring, exiting, deferredRestore;
+ static unsigned phase;
+@@ -70,6 +38,3 @@ static void finish(NSString *why) {
+     }
+-    if(testing && why) {
+-        report=[@"Comparação interrompida. " stringByAppendingString:why];
+-        pendingReport=true;
+-    }
++    if(testing && why) report=[@"Comparação interrompida. " stringByAppendingString:why];
+     if(why) LOG("%s",why.UTF8String);
+@@ -168,5 +133,5 @@ static void tick(void) {
+         Counts c=totals[m];
+-        [out appendFormat:@"\n%@ — %.2f%% (%u/%u) · fila %u",[NSString stringWithUTF8String:mode_name(m)],100.0*c.lag/c.total,c.lag,c.total,c.skipped];
++        [out appendFormat:@"\n%s — %.2f%% (%u/%u) · fila %u",mode_name(m),100.0*c.lag/c.total,c.lag,c.total,c.skipped];
+     }
+-    report=[out copy]; pendingReport=true; LOG("%s",report.UTF8String);
++    report=[out copy]; LOG("%s",report.UTF8String);
+     finish(nil);
+@@ -178,3 +143,3 @@ static void start(void) {
+     active=true;originallyOn=true;testing=choice==Compare;phase=0;
+-    if(testing) {choice=Native;report=nil;pendingReport=false;memset(totals,0,sizeof totals);}
++    if(testing) {choice=Native;report=nil;memset(totals,0,sizeof totals);}
+     if(!apply(testing?sequence[0]:choice))return;
+@@ -190,3 +155,3 @@ static void menu(void *unused) {
+     a.informativeText=[NSString stringWithFormat:
+-      @"Modo nesta sessão: %@. Use com a prévia ligada e o Modo Estúdio desligado.\n\n"
++      @"Modo nesta sessão: %s. Use com a prévia ligada e o Modo Estúdio desligado.\n\n"
+       @"A prévia leve mostra o programa em uma janela de até 10 FPS durante a gravação local. "
+@@ -194,3 +159,3 @@ static void menu(void *unused) {
+       @"A gravação continua até você pará-la. Para cancelar um modo ativo, abra este menu de novo.\n\n%@",
+-      [NSString stringWithUTF8String:mode_name(choice)],report?:@"Depois de parar a gravação, veja o resultado na janela do plugin ou neste menu."];
++      mode_name(choice),report?:@"O resultado do teste aparecerá aqui e no log do OBS."];
+     for(NSString *title in @[@"Fechar",@"Prévia leve",@"Sem prévia",@"Comparar 60 s",@"Padrão do OBS"])
+@@ -208,7 +173,3 @@ static void event(int ev,void *unused) {
+     if(exiting)return;
+-    if(ev==GP_REC_START) {
+-        [resultsWindow orderOut:nil];
+-        pendingReport=false;
+-        start();
+-    }
++    if(ev==GP_REC_START) start();
+     if(ev==GP_REC_STOPPING || ev==GP_REC_STOP || ev==GP_LIVE_START || ev==GP_STUDIO ||
+@@ -216,3 +177,2 @@ static void event(int ev,void *unused) {
+         finish(@"Parada ou alteração da sessão.");
+-    if(ev==GP_REC_STOP) presentReport();
+     if(ev==GP_STUDIO_OFF && deferredRestore){deferredRestore=false;obs_frontend_set_preview_enabled(true);}
+@@ -228,3 +188,3 @@ bool obs_module_load(void) {
+     obs_frontend_add_event_callback(event,NULL);
+-    LOG("0.1.1 carregado. Inativo até seleção em Ferramentas.");
++    LOG("0.1.0 carregado. Inativo até seleção em Ferramentas.");
+     return true;
+@@ -233,3 +193,3 @@ void obs_module_unload(void) {
+     obs_frontend_remove_event_callback(event,NULL);
+-    if(NSThread.isMainThread){finish(nil);[resultsWindow close];resultsWindow=nil;[panel close];panel=nil;view=nil;report=nil;}
++    if(NSThread.isMainThread){finish(nil);[panel close];panel=nil;view=nil;report=nil;}
+ }
+diff --git a/tests/session.m b/tests/session.m
+index 621bd44..209848a 100644
+--- a/tests/session.m
++++ b/tests/session.m
+@@ -55,10 +55,2 @@ int main(void){@autoreleasepool {
+     for(int k=0;k<3;k++)assert(totals[k].total==960 && totals[k].lag==5 && totals[k].skipped==1);
+-    assert(pendingReport && presentations==0 && [report containsString:@"Sem prévia"]);
+-    sendEvent(6);assert(pendingReport && presentations==0);
+-    rec=false;sendEvent(7);assert(!pendingReport && presentations==1);
+-    sendEvent(7);assert(presentations==1);
+-    rec=true;choice=Off;sendEvent(5);sendEvent(7);assert(presentations==1);
+-    choice=Compare;sendEvent(5);sendEvent(6);sendEvent(7);
+-    assert(presentations==2 && [report containsString:@"interrompida"]);
+-    puts("PASS: resultado em português, exibido uma só vez após parar, teste interrompido e gravação comum.");
+     choice=Compare;sendEvent(5);sendEvent(8);assert(!active && enabled);
