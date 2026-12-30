@@ -9,3 +9,5 @@ clang -O2 -Wall -Wextra -Werror -arch arm64 -fobjc-arc -fblocks -framework AppKi
 ./build/session
 clang -O2 -Wall -Wextra -Werror -arch arm64 -framework CoreVideo -framework CoreMedia -framework CoreFoundation tests/nv12.c -o build/nv12
 ./build/nv12
+clang -O2 -Wall -Wextra -Werror tests/pacing.c -o build/pacing
+./build/pacing
