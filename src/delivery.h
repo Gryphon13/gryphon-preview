@@ -23,25 +23,46 @@ static bool gpEnqueue(AVSampleBufferVideoRenderer *renderer,NVMailbox *m,CVPixel
 
 typedef struct {
     GPPacing pace;
-    uint64_t busy, failed, unavailable;
+    uint64_t busy, failed, unavailable, flushes;
 } GPStats;
 typedef struct {
     NVMailbox *box;
     dispatch_queue_t queue;
     AVSampleBufferVideoRenderer *renderer;
-    atomic_bool pending, hidden, resetGap;
+    atomic_bool pending, hidden, resetGap, backpressure;
+    // Serial queue only. Recording boundaries must not restart the retry budget.
+    uint64_t blockedSince;
+    bool retried;
     atomic_uint_fast64_t sent, hiddenInputs, merged;
     // Only accessed on queue, including snapshots at recording boundaries.
     GPStats stats;
 } GPDelivery;
 
+// Only flush our own preview renderer, once per prolonged blockage.
+// The OBS callback never waits for the display or calls AVFoundation.
+static bool gpCanSubmit(GPDelivery *d,uint64_t ns) {
+    if(d->renderer.readyForMoreMediaData){
+        d->blockedSince=0;d->retried=false;
+        if(atomic_exchange(&d->backpressure,false))return false;
+        return true;
+    }
+    d->stats.busy++;
+    atomic_store(&d->backpressure,true);
+    if(!d->blockedSince)d->blockedSince=ns;
+    if(!d->retried && ns-d->blockedSince>=500000000ULL){
+        d->retried=true;
+        d->stats.flushes++;
+        [d->renderer flushWithRemovalOfDisplayedImage:NO completionHandler:nil];
+    }
+    return false;
+}
 static void gpDrain(void *ctx) {
     GPDelivery *d=ctx;
     // Permit at most one more wakeup while this submission is in flight.
     atomic_store(&d->pending,false);
     if(atomic_load(&d->hidden))return;
     @autoreleasepool {
-        if(!d->renderer.readyForMoreMediaData){d->stats.busy++;return;}
+        if(!gpCanSubmit(d,clock_gettime_nsec_np(CLOCK_MONOTONIC)))return;
         CVPixelBufferRef image=takeNV(d->box);
         if(!image){d->stats.unavailable++;return;}
         bool sent=gpEnqueue(d->renderer,d->box,image);
@@ -56,7 +77,9 @@ static void gpDrain(void *ctx) {
 static void gpReceive(void *ctx,struct video_data *f) {
     GPDelivery *d=ctx;
     if(atomic_load(&d->hidden)){atomic_fetch_add(&d->hiddenInputs,1);return;}
-    if(!gpCopyNV(d->box,f))return;
+    // While blocked, wake the consumer to check readiness without copying
+    // another 3 MB per tick. Discard the pre-stall image on recovery.
+    if(!atomic_load(&d->backpressure) && !gpCopyNV(d->box,f))return;
     if(atomic_exchange(&d->pending,true)){atomic_fetch_add(&d->merged,1);return;}
     dispatch_async_f(d->queue,d,gpDrain);
 }
@@ -66,6 +89,7 @@ static void gpBegin(GPDelivery *d,NVMailbox *m,AVSampleBufferVideoRenderer *rend
     d->queue=dispatch_queue_create("br.com.gryphonstudio.preview.nv12",
          dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL,QOS_CLASS_USER_INITIATED,0));
     d->stats=(GPStats){0};
+    d->backpressure=false;d->blockedSince=0;d->retried=false;
     d->pending=false;d->hidden=false;d->resetGap=false;
     d->sent=0;d->hiddenInputs=0;d->merged=0;
 }

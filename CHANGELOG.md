@@ -1,5 +1,11 @@
 # Histórico de versões / Changelog
 
+## 0.1.8 · Branch de testes
+
+Quando o renderizador HD 60 fica ocupado, a prévia suspende cópias NV12 e verifica se pode retomar. Após 500 ms de bloqueio contínuo, tenta limpar a fila da prévia uma vez. O registro identifica o período de gravação mesmo quando há transmissão simultânea.
+
+HD 60 skips copies under renderer backpressure and tries one preview-only flush after 500 ms. Recording counters now explicitly describe a time window.
+
 ## 0.1.7 · Branch de testes
 
 A prévia HD 60, se ativada antes da conexão, permanece durante a transmissão. O plugin mede transmissão e gravação em intervalos independentes e registra falhas de entrega quando a prévia para de atualizar.

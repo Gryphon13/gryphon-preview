@@ -509,12 +509,13 @@ static void event(int ev,void *unused) {
             uint64_t hidden=delivery.hiddenInputs-recHidden, merged=delivery.merged-recMerged;
             LOG("HD 60: ocupado=%llu sem buffer novo=%llu erro=%llu ocultos=%llu avisos agrupados=%llu",
                 s.busy,s.unavailable,s.failed,hidden,merged);
+            LOG("HD 60: tentativas de recuperar renderizador=%llu",s.flushes);
         }
 #endif
         LOG("Durante gravação %s: %llu atualizações em %.2f s",mode_name(current),submissions,now()-recTime);
         Counts delta={0};
         if(accumulate(&delta,recStart,counts()))
-            LOG("Somente gravação: render=%u/%u, fila=%u",delta.lag,delta.total,delta.skipped);
+            LOG("Janela de gravação: render=%u/%u, fila=%u",delta.lag,delta.total,delta.skipped);
         recTime=0;
     }
     if((!continuous && (ev==GP_REC_STOPPING || ev==GP_REC_STOP)) || (ev==GP_LIVE_START && !livePreview()) || ev==GP_STUDIO ||
@@ -532,7 +533,7 @@ bool obs_module_load(void) {
     if((obs_get_version()>>24)!=33)return false;
     obs_frontend_add_tools_menu_item("Gryphon Preview…",menu,NULL);
     obs_frontend_add_event_callback(event,NULL);
-    LOG("0.1.7 carregado. Abertura por perfil.");
+    LOG("0.1.8 carregado. Abertura por perfil.");
     return true;
 }
 void obs_module_unload(void) {

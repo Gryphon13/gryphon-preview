@@ -7,8 +7,13 @@
 @property BOOL ready;
 @property uint64_t count;
 @property int latest;
+@property unsigned flushes;
 @end
 @implementation GPTestReceiver
+- (void)flushWithRemovalOfDisplayedImage:(BOOL)remove completionHandler:(void (^)(void))handler {
+    assert(!NSThread.isMainThread && !remove && !handler);
+    self.flushes++;
+}
 - (BOOL)isReadyForMoreMediaData {return self.ready;}
 - (void)enqueueSampleBuffer:(CMSampleBufferRef)sample {
     assert(!NSThread.isMainThread);
@@ -43,7 +48,21 @@ int main(void) { @autoreleasepool {
         gpVisibility(&d,false);
         sink.ready=NO;gpReceive(&d,&f);
         assert(gpSnapshot(&d,false).busy==1 && d.sent==1);
-        sink.ready=YES;y[0]=89;gpReceive(&d,&f);
+        uint64_t before=m.received;
+        gpReceive(&d,&f);gpSnapshot(&d,false);
+        assert(m.received==before && d.backpressure);
+        unsigned prior=sink.flushes;
+        dispatch_async(d.queue,^{
+            uint64_t t=d.blockedSince;
+            assert(!gpCanSubmit(&d,t+499999999ULL) && sink.flushes==prior);
+            assert(!gpCanSubmit(&d,t+500000000ULL) && sink.flushes==prior+1);
+        });
+        assert(gpSnapshot(&d,true).flushes==1);
+        dispatch_async(d.queue,^{assert(!gpCanSubmit(&d,d.blockedSince+900000000ULL));});
+        assert(gpSnapshot(&d,false).flushes==0 && sink.flushes==prior+1);
+        sink.ready=YES;gpReceive(&d,&f);
+        assert(!gpSnapshot(&d,false).pace.sent && !d.backpressure);
+        y[0]=89;gpReceive(&d,&f);
         assert(gpSnapshot(&d,false).pace.sent==1 && sink.latest==89);
         gpReceive(&d,&f);
         gpEnd(&d);assert(!d.queue && !d.renderer && !d.pending);

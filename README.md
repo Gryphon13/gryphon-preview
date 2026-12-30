@@ -4,7 +4,7 @@
 
 # Gryphon Preview
 
-**Branch de testes** · [Evolução de 0.1.0 a 0.1.7](docs/history/README.md) · [Compilar no Mac](CONTRIBUTING.md)
+**Branch de testes** · [Evolução de 0.1.0 a 0.1.8](docs/history/README.md) · [Compilar no Mac](CONTRIBUTING.md)
 
 O download da versão 0.1.1 mantém o comportamento original. Para testar a prévia HD, compile o código desta branch.
 
@@ -41,7 +41,9 @@ A versão 0.1.1 é para **Apple Silicon (arm64), macOS 14 ou posterior e OBS Stu
 
 Para desinstalar, encerre o OBS e abra **Remover.command**. Ele move o pacote para uma pasta de backup em Downloads. O instalador também preserva a versão 0.1.0 original ao atualizar.
 
-## Branch experimental 0.1.7
+## Branch experimental 0.1.8
+
+Se o renderizador HD 60 ficar ocupado por meio segundo, o plugin tenta recuperar a prévia uma vez por bloqueio. O limite existente de 2,5 s sem atualizações continua valendo. Os contadores da janela de gravação podem incluir uma transmissão simultânea. Evite somar os dois resultados.
 
 No menu **Ferramentas → Gryphon Preview…**, marque **Abrir a 30 FPS com este perfil** e escolha **Prévia fluida (30 FPS)** ou **HD (30 FPS)**. Sem a marcação, a escolha vale apenas para a sessão. A imagem ocupa o visor central antes, durante e depois de gravar, preservando a proporção. Se o visor não estiver disponível, o plugin tenta uma janela flutuante. A prévia contínua usa recursos mesmo quando você não está gravando.
 
