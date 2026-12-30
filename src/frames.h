@@ -9,7 +9,7 @@ typedef struct {
     uint32_t width, height;
     uint64_t received;
     bool fresh;
-    uint8_t bytes[640*640*4];
+    uint8_t bytes[1280*1280*4];
 } Slot;
 static inline void resetSlot(Slot *s, struct video_scale_info v) {
     pthread_mutex_lock(&s->lock);
@@ -20,7 +20,7 @@ static void ingest(void *arg,struct video_data *f) {
     Slot *s=arg;
     if(!f || !f->data[0] || pthread_mutex_trylock(&s->lock)) return;
     size_t row=(size_t)s->width*4;
-    if(row && row<=2560 && s->height && s->height<=640 && f->linesize[0]>=row) {
+    if(row && row<=5120 && s->height && s->height<=1280 && f->linesize[0]>=row) {
         for(size_t y=0; y<s->height; y++)
             memcpy(s->bytes+y*row,f->data[0]+y*f->linesize[0],row);
         s->fresh=true; s->received++;

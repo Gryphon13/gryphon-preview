@@ -1,5 +1,23 @@
 # Histórico de versões / Changelog
 
+## 0.1.4 · Compilação local
+
+Adiciona HD 720p a 30 FPS como opção por perfil. Aguarda o posicionamento da barra do OBS quando a prévia original estava desativada na inicialização.
+
+Adds per-profile HD 720p at 30 FPS. Waits for toolbar layout when the standard OBS preview was disabled at startup.
+
+## 0.1.3 · Compilação local
+
+Prévia central de 30 FPS com abertura opcional por perfil e teste temporário de 60 FPS. O modo automático permanece visível entre gravações. Se a área central estiver indisponível na ativação, tenta uma janela flutuante.
+
+Optional per-profile 30 FPS central preview and temporary 60 FPS trial. Automatic preview remains active between recordings and falls back to a floating window when the central area cannot be located at startup.
+
+## 0.1.2 · Compilação local
+
+Adiciona Prévia fluida (até 30 FPS), com atualização sincronizada à tela, e mantém a Prévia leve de 10 FPS. O registro mostra quantos quadros chegaram à miniatura e quantas vezes a imagem foi atualizada. A comparação de 60 segundos continua usando a miniatura de 10 FPS.
+
+Adds a display-synchronized 30 FPS option alongside the 10 FPS preview. Logs received frames and image updates separately. The 60-second test keeps the 10 FPS mode.
+
 ## 0.1.1 · 2026-12-28
 
 Primeira prévia pública. A comparação solicita uma janela de resultado ao parar a gravação. Corrige o texto “Sem prévia” no relatório e preserva a versão local original 0.1.0 durante a atualização. A janela foi testada com interface simulada. A validação visual ainda está pendente.

@@ -4,7 +4,7 @@
 
 # Gryphon Preview
 
-An experimental OBS Studio plugin for local SDR recording on Apple Silicon. Compare the standard OBS preview, a small floating preview capped at 10 FPS, and no preview. The plugin leaves your recording frame rate setting alone. Copying and scaling video has a cost, so the small preview can be slower on some systems.
+An experimental OBS Studio plugin for local SDR recording on Apple Silicon. Compare the standard OBS preview, a small floating preview capped at 10 FPS (or 30 FPS in local build 0.1.2), and no preview. The plugin leaves your recording frame rate setting alone. Copying and scaling video has a cost, so the small preview can be slower on some systems.
 
 I built this for my **Clã Souza Games** setup. Sometimes my entire Mac felt sluggish during recording. I play on the TV or phone and only need an occasional look at framing. I wanted to measure how much the preview contributed.
 
@@ -21,13 +21,15 @@ I built this for my **Clã Souza Games** setup. Sometimes my entire Mac felt slu
 
 Requires Apple Silicon, macOS 14 or later and **OBS Studio 33.0.3** in Applications. The installer checks this exact OBS version. The plugin is ad hoc signed and has no Apple notarization. The interface is in Brazilian Portuguese.
 
+Local build 0.1.4 adds an optional central preview. In **Ferramentas → Gryphon Preview…**, check **Abrir a 30 FPS com este perfil** and choose **Prévia fluida (30 FPS)** or **HD 720p (30 FPS)** to open it automatically for the current profile. **Testar 60 FPS** is temporary and leaves the next startup at 30 FPS if checked. HD raises the maximum preview edge from 640 to 1280 pixels and can increase video queue lag. The continuous preview also uses resources when idle. Choose **Padrão do OBS** to edit scenes and clear the startup preference. The comparison still uses 10 FPS.
+
 1. Quit OBS. Download **GryphonPreview-0.1.1-macOS-arm64.zip** from the [release](https://github.com/Gryphon13/gryphon-preview/releases/tag/v0.1.1). Extract the archive. Keep the plugin and scripts together.
 2. Open **Instalar.command** to install for the current user. If macOS blocks the package, keep system protections enabled and review the [local build guide](../CONTRIBUTING.md). To uninstall, quit OBS and open **Remover.command**. It moves the plugin to a backup folder in Downloads.
 3. In OBS, enable the preview and disable Studio Mode. Close projectors and keep streaming off. Use window or capture card input. Full-display capture can record the preview panel.
 4. Choose **Tools → Gryphon Preview… → Comparar 60 s** and start a disposable local recording. Keep OBS in front and play on the phone or TV for 70 seconds. Do not pause or change scenes. Reopening the menu while the plugin is active cancels the intervention.
 5. Stop recording manually. Version 0.1.1 requests a result window after stopping. This new window still needs visual validation in OBS. Reopen the menu in the same session or look for `[GryphonPreview]` in the OBS log.
 
-**Prévia leve** shows a floating preview up to 640 pixels on its longer edge. It hides when OBS loses focus. **Sem prévia** turns off preview for local recordings and attempts to restore it afterwards. **Padrão do OBS** disarms the plugin. The default on each launch is inactive.
+**Prévia leve** shows a floating preview up to 640 pixels on its longer edge. It hides when OBS loses focus. **Sem prévia** turns off preview for local recordings and attempts to restore it afterwards. **Padrão do OBS** disarms the plugin. Automatic startup is off by default.
 
 The first 0.1.0 comparison recorded zero late frames across all three modes (0/960, 0/960 and 0/954) and zero queue skips. These counters cannot measure system responsiveness or audio sync. See [measurement notes](measurements.md) and [contribution guide](../CONTRIBUTING.md). The plugin sends no telemetry. Please remove personal data before sharing results.
 

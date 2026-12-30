@@ -4,11 +4,11 @@
 
 # Gryphon Preview
 
-Plugin experimental para comparar o desempenho do OBS Studio em gravações locais no Mac. Você pode manter a prévia normal, acompanhar o enquadramento em uma janela de até 10 FPS ou desligar a prévia durante a gravação. A taxa de quadros configurada para o vídeo permanece igual.
+Plugin experimental para comparar o desempenho do OBS Studio em gravações locais no Mac. Você pode manter a prévia normal, acompanhar o enquadramento em uma prévia de 10, 30 ou 60 FPS na compilação local ou desligar a prévia durante a gravação. A taxa de quadros configurada para o vídeo permanece igual.
 
 Criei o Gryphon Preview para resolver um problema no meu próprio setup do **Clã Souza Games**. Em algumas gravações, até o resto do Mac ficava lento. Em outras, a mesma máquina gravava sem dificuldade. Como jogo pela TV ou pelo iPhone, só preciso olhar o OBS de vez em quando para conferir a captura e a câmera. Quis medir quanto custa manter aquela janela atualizada a cada quadro.
 
-> **Estado do projeto** — O primeiro teste real com Clash Royale terminou empatado. A lentidão não apareceu em nenhum dos três modos. O teste com PS5 e Elgato ainda está pendente. Não há diagnóstico confirmado de falha nos chips M4 nem ganho de desempenho demonstrado.
+> **Estado do projeto** — O primeiro teste real com Clash Royale terminou empatado. A lentidão não apareceu em nenhum dos três modos. No PS5 com Elgato 4K X, a prévia de 30 FPS da versão 0.1.2 teve 17.181 atualizações em 577,23 s. O OBS registrou 6 atrasos de renderização em 34.642 tentativas e 33 quadros pulados pela codificação em 34.648. Não há diagnóstico confirmado de falha nos chips M4 nem ganho de desempenho demonstrado.
 
 ## Meu equipamento e o que já testei
 
@@ -32,22 +32,31 @@ A versão 0.1.1 é para **Apple Silicon (arm64), macOS 14 ou posterior e OBS Stu
 
 Para desinstalar, encerre o OBS e abra **Remover.command**. Ele move o pacote para uma pasta de backup em Downloads. O instalador também preserva a versão 0.1.0 original ao atualizar.
 
+## Compilação local 0.1.4
+
+No menu **Ferramentas → Gryphon Preview…**, marque **Abrir a 30 FPS com este perfil** e escolha **Prévia fluida (30 FPS)** ou **HD 720p (30 FPS)**. Sem a marcação, a escolha vale apenas para a sessão. A imagem ocupa o visor central antes, durante e depois de gravar, preservando a proporção. Se o visor não estiver disponível, o plugin tenta uma janela flutuante. A prévia contínua usa recursos mesmo quando você não está gravando.
+
+**Testar 60 FPS** ativa a prévia imediatamente até trocar de modo, perfil ou sessão. A caixa marcada continua programando 30 FPS na próxima abertura. Para editar a cena, escolha **Padrão do OBS**. Isso também cancela a abertura automática para esse perfil. Nenhuma opção inicia a gravação ou transmissão.
+
 ## Comparação em 70 segundos
 
 1. Use uma cena SDR com a prévia ligada e o Modo Estúdio desligado. Feche projetores extras e não inicie uma live. Capture a janela do jogo ou a placa de captura. A captura da tela inteira pode incluir a janela do plugin.
 2. Selecione **Ferramentas → Gryphon Preview… → Comparar 60 s** e clique em **Iniciar gravação**.
 3. Jogue por 70 segundos mantendo o OBS em primeiro plano. Use a TV ou o celular para jogar. Evite pausar, trocar de cena ou abrir o menu do plugin.
-4. Clique em **Parar gravação**. Na 0.1.1, o plugin solicita uma janela com o resultado. Você também pode reabrir o menu na mesma sessão ou procurar `[GryphonPreview]` no registro local do OBS.
+4. Clique em **Interromper gravação**. Na 0.1.1, o plugin solicita uma janela com o resultado. Você também pode reabrir o menu na mesma sessão ou procurar `[GryphonPreview]` no registro local do OBS.
 5. Compare o resultado com a fluidez do Mac e do arquivo gravado. Repita com a mesma cena para verificar se a diferença se mantém.
 
 | Escolha | O que acontece |
 | --- | --- |
 | Padrão do OBS | Desarma o plugin. |
-| Prévia leve | Mostra o vídeo final em uma janela flutuante de até 640 pixels no lado maior. A janela se oculta quando o OBS perde o foco. |
+| Prévia fluida (30 FPS) | A partir da compilação local 0.1.2, mostra até 30 FPS e sincroniza as atualizações com o monitor. |
+| HD 720p (30 FPS) | Mostra até 1280 × 720 em 16:9. A conversão pode aumentar o atraso da fila de vídeo. |
+| Testar 60 FPS | Atualiza a prévia de 640 × 360 até 60 vezes por segundo nesta sessão. |
+| Prévia leve (10 FPS) | Mostra até 10 FPS. A janela leve usa até 640 pixels no lado maior. |
 | Sem prévia | Desliga a prévia durante a gravação e tenta restaurá-la ao final. |
-| Comparar 60 s | Alterna os três modos uma vez por teste. A gravação segue até você pará-la. |
+| Comparar 60 s | Compara o padrão, a prévia de 10 FPS e o modo sem prévia. A gravação segue até você pará-la. |
 
-Reabrir o menu durante uma intervenção cancela o modo ativo. Pausa, transmissão e Modo Estúdio também interrompem a intervenção. A miniatura serve para conferir o enquadramento. Ela não permite editar a cena e não é adequada para jogar ou avaliar sincronismo fino.
+Reabrir o menu interrompe o modo ativo. Fechar sem escolher restaura a prévia contínua. Pausa, transmissão e Modo Estúdio também interrompem a intervenção. A miniatura serve para conferir o enquadramento. Ela não permite editar a cena e não é adequada para jogar ou avaliar sincronismo fino.
 
 ## Primeiro resultado real
 

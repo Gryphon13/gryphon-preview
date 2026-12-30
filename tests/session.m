@@ -19,7 +19,7 @@ uint32_t obs_get_total_frames(void){return metrics.total;}
 uint32_t obs_get_lagged_frames(void){return metrics.lag;}
 uint32_t video_output_get_skipped_frames(const video_t *v){assert(v);return metrics.skipped;}
 void obs_add_raw_video_callback2(const struct video_scale_info *s,uint32_t d,video_cb cb,void *p){
-    assert(!hookCount && d==(choice==Smooth ? 2u : 6u) && s->width==640 && s->height==360 && cb==ingest && p==&slot);hookCount++;
+    assert(!hookCount && d==(choice==FullRate ? 1u : fluid(choice) ? 2u : 6u) && s->width==(choice==HD?1280u:640u) && s->height==(choice==HD?720u:360u) && cb==ingest && p==&slot);hookCount++;
 }
 void obs_remove_raw_video_callback(video_cb cb,void *p){assert(hookCount==1 && cb==ingest && p==&slot);hookCount--;}
 void blog(int l,const char *format,...){(void)l;(void)format;}
@@ -35,6 +35,23 @@ void obs_frontend_remove_event_callback(void(*cb)(int,void *),void *p){assert(ca
 static void sendEvent(int eventID){callback(eventID,NULL);}
 int main(void){@autoreleasepool {
     assert(obs_module_load() && callback && tool);
+    NSRect zoom=NSMakeRect(150,608,21,16), center=NSMakeRect(600,320,150,32);
+    assert(NSEqualRects(canvasForToolbar(NSMakeSize(1600,920),zoom,center),NSMakeRect(150,0,1050,608)));
+    assert(NSIsEmptyRect(canvasForToolbar(NSMakeSize(900,800),zoom,center)));
+    assert(NSIsEmptyRect(canvasForToolbar(NSMakeSize(1600,920),NSZeroRect,center)));
+    sendEvent(GP_LOADED);assert(openTimer);autoOpen();assert(!active && !openTimer);
+    autoMock=true;enabled=false;sendEvent(GP_LOADED);autoOpen();assert(enabled && openTimer && !active);autoOpen();assert(active && continuous && !enabled && attached && !rec);
+    tick();assert(active);rec=true;sendEvent(5);assert(active && hookCount==1);
+    sendEvent(6);rec=false;sendEvent(7);assert(active && attached && continuous);
+    sendEvent(GP_PROFILE_CHANGING);assert(!active && enabled && hookCount==0);
+    autoMock=2;sendEvent(GP_PROFILE);autoOpen();assert(active && current==HD && continuous);sendEvent(GP_PROFILE_CHANGING);
+    autoMock=false;sendEvent(GP_PROFILE);autoOpen();assert(!active && choice==Native);
+    autoMock=true;studio=true;autoOpen();assert(!active && enabled);
+    studio=false;stream=true;autoOpen();assert(!active && enabled);
+    autoMock=false;stream=false;
+    choice=FullRate;startWithPreview(true);tick();assert(active && continuous && !enabled && attached);
+    rec=true;sendEvent(5);sendEvent(6);rec=false;sendEvent(7);assert(active && !enabled);
+    sendEvent(GP_PROFILE_CHANGING);assert(!active && enabled && !hookCount && choice==Native);
     rec=true;sendEvent(5);assert(!active && enabled);
     choice=Smooth;sendEvent(5);assert(active && attached && current==Smooth && !enabled);
     sendEvent(6);assert(!active && !attached && !hookCount && enabled);
