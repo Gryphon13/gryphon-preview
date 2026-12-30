@@ -35,6 +35,26 @@ static int wantsAuto(void) {
     return key ? (int)[NSUserDefaults.standardUserDefaults integerForKey:key] : 0;
 }
 #endif
+// Persist explicit IDs, independent of the menu order and GPMode enum.
+// Values 1 and 2 belong to the original 30 FPS presets.
+static enum GPMode savedMode(int value) {
+    switch (value) {
+        case 1: return Smooth;
+        case 2: return HD;
+        case 3: return HD60;
+        default: return Native;
+    }
+}
+static int presetForChoice(enum GPMode mode, bool remember, int previous) {
+    if (!remember) return 0;
+    switch (mode) {
+        case Smooth: return 1;
+        case HD: return 2;
+        case HD60: return 3;
+        case FullRate: return savedMode(previous)==Native ? 0 : previous;
+        default: return 0;
+    }
+}
 static Slot slot={.lock=PTHREAD_MUTEX_INITIALIZER};
 static NSPanel *panel;
 static NSImageView *view;
@@ -96,7 +116,7 @@ static bool liveMeasured;
 static Counts liveStart;
 static uint64_t liveDrawn;
 static bool livePreview(void) {
-    // Session-only opt-in. Only keep a running HD60 preview across live start.
+    // Only an attached HD60 preview can survive the transition to a live output.
     return active && continuous && attached && current==HD60 && !testing;
 }
 static uint64_t delivered(void) {
@@ -222,7 +242,7 @@ static void showPanel(uint32_t w,uint32_t h) {
     double s=(fluid(choice)?800.0:400.0)/fmax(w,h);
     [panel setContentSize:NSMakeSize(w*s,h*s)];
     panel.contentAspectRatio=NSMakeSize(w,h);
-    panel.title=choice==HD60 ? @"Gryphon  ·  HD (60 FPS)" : choice==HD ? @"Gryphon  ·  HD (30 FPS)" : choice==FullRate ? @"Gryphon  ·  Teste (60 FPS)" : choice==Smooth ? @"Gryphon  ·  Prévia fluida (30 FPS)" : @"Gryphon  ·  Prévia leve (10 FPS)";
+    panel.title=choice==HD60 ? @"Gryphon  ·  Full HD (60 FPS)" : choice==HD ? @"Gryphon  ·  HD (30 FPS)" : choice==FullRate ? @"Gryphon  ·  Teste (60 FPS)" : choice==Smooth ? @"Gryphon  ·  Prévia fluida (30 FPS)" : @"Gryphon  ·  Prévia leve (10 FPS)";
     if(direct){
         videoLayer.frame=view.bounds;
         videoLayer.autoresizingMask=kCALayerWidthSizable|kCALayerHeightSizable;
@@ -415,8 +435,10 @@ static void scheduleOpen(void);
 static bool waitedForCanvas;
 static void autoOpen(void){
     cancelOpen();
-    if(exiting || active || !wantsAuto() || obs_frontend_streaming_active() ||
+    if(exiting || active || obs_frontend_streaming_active() ||
        obs_frontend_preview_program_mode_active())return;
+    enum GPMode requested=savedMode(wantsAuto());
+    if(requested==Native)return;
     // When the last session ended with the native preview hidden, Qt needs
     // an event-loop pass to lay out its toolbar before we measure the canvas.
     if(!obs_frontend_preview_enabled() && !waitedForCanvas){
@@ -426,9 +448,9 @@ static void autoOpen(void){
         return;
     }
     waitedForCanvas=false;
-    choice=wantsAuto()==2 ? HD : Smooth;
+    choice=requested;
     startWithPreview(true);
-    if(active)LOG("Prévia automática ativada para o perfil atual.");
+    if(active)LOG("Prévia automática ativada para o perfil atual: %s.",mode_name(current));
 }
 static void scheduleOpen(void) {
     cancelOpen();
@@ -441,26 +463,28 @@ static void menu(void *unused) {
     if(active && !continuous){finish(@"Interrompido pelo menu.");choice=Native;return;}
     bool wasAuto=continuous;
     if(wasAuto) finish(@"Ajustando a prévia.");
-    NSButton *autoButton=[NSButton checkboxWithTitle:@"Abrir a 30 FPS com este perfil" target:nil action:NULL];
-    autoButton.state=wantsAuto()?NSControlStateValueOn:NSControlStateValueOff;
+    NSButton *autoButton=[NSButton checkboxWithTitle:@"Abrir com este perfil" target:nil action:NULL];
+    autoButton.state=savedMode(wantsAuto())!=Native?NSControlStateValueOn:NSControlStateValueOff;
     NSAlert *a=[NSAlert new];
     a.accessoryView=autoButton;
     a.messageText=@"Gryphon Preview  ·  OBS 33";
     a.informativeText=[NSString stringWithFormat:
       @"Modo atual: %@. A gravação mantém a taxa do OBS.\n\n"
-      @"Escolha HD para ver mais detalhes ou Fluida para reduzir a carga. A opção abaixo salva sua escolha neste perfil. O HD 60 é temporário e permanece ativo se você iniciar uma live. Para editar a cena, selecione Padrão do OBS.\n\n%@",
+      @"Marque a caixa para lembrar a prévia de 30 FPS ou Full HD 60 neste perfil. Apenas Full HD 60 continua durante uma live. O teste 360p60 é temporário. Padrão do OBS desativa a abertura automática.\n\n%@",
       [NSString stringWithUTF8String:mode_name(choice)],report?:@"As opções de 10 FPS, sem prévia e comparação atuam durante a gravação."];
-    for(NSString *title in @[@"Fechar",@"Prévia fluida (30 FPS)",@"Prévia leve (10 FPS)",@"Sem prévia",@"Comparar 60 s",@"Padrão do OBS",@"Testar 360p (60 FPS)",@"HD (30 FPS)",@"Testar HD (60 FPS)"])
+    for(NSString *title in @[@"Fechar",@"Prévia fluida (30 FPS)",@"Prévia leve (10 FPS)",@"Sem prévia",@"Comparar 60 s",@"Padrão do OBS",@"Testar 360p (60 FPS)",@"HD (30 FPS)",@"Full HD (60 FPS)"])
         [a addButtonWithTitle:title];
     NSInteger item=[a runModal]-NSAlertFirstButtonReturn;
     if(exiting)return;
     if(item<1 || item>8){if(wasAuto)startWithPreview(true);return;}
     choice=((enum GPMode[]){Native,Smooth,Light,Off,Compare,Native,FullRate,HD,HD60})[item];
     LOG("Selecionado: %s",mode_name(choice));
-#ifndef GP_MOCK
+    int preset=presetForChoice(choice,autoButton.state==NSControlStateValueOn,wantsAuto());
+#ifdef GP_MOCK
+    autoMock=preset;
+#else
     NSString *key=preferenceKey();
-    int preset=(choice==FullRate || choice==HD60) ? wantsAuto() : choice==HD ? 2 : 1;
-    if(key) [NSUserDefaults.standardUserDefaults setInteger:((fluid(choice) && autoButton.state==NSControlStateValueOn) ? preset : 0) forKey:key];
+    if(key) [NSUserDefaults.standardUserDefaults setInteger:preset forKey:key];
 #endif
     if(fluid(choice))startWithPreview(true);else start();
 }
@@ -533,7 +557,7 @@ bool obs_module_load(void) {
     if((obs_get_version()>>24)!=33)return false;
     obs_frontend_add_tools_menu_item("Gryphon Preview…",menu,NULL);
     obs_frontend_add_event_callback(event,NULL);
-    LOG("0.1.8 carregado. Abertura por perfil.");
+    LOG("0.1.9 carregado. Abertura por perfil.");
     return true;
 }
 void obs_module_unload(void) {

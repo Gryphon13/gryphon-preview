@@ -4,7 +4,7 @@
 
 # Gryphon Preview
 
-**Test branch 0.1.7** · Select HD 60 before connecting to a streaming service to keep the preview during streaming. Only an already active HD 60 session can continue. The plugin never starts a stream. Network drops must be checked separately.
+**Test branch 0.1.9** · Select HD 60 before connecting to a streaming service to keep the preview during streaming. Only an already active HD 60 session can continue. The plugin never starts a stream. Network drops must be checked separately.
 
 **Version 0.1.6** · Select **Ferramentas → Gryphon Preview… → Testar HD (60 FPS)** for a temporary trial. The new serial queue submitted 59.95 samples/s in one short Fortnite recording on an M4 MacBook Air. The longest gap was 164 ms. See the [test conditions](measurements.md#entrega-em-fila-serial-na-016). The published 0.1.1 download remains unchanged.
 
@@ -25,7 +25,7 @@ I built this for my **Clã Souza Games** setup. Sometimes my entire Mac felt slu
 
 Requires Apple Silicon, macOS 14 or later and **OBS Studio 33.0.3** in Applications. The installer checks this exact OBS version. The plugin is ad hoc signed and has no Apple notarization. The interface is in Brazilian Portuguese.
 
-The [experimental branch](../CONTRIBUTING.md) includes a central preview. Version 0.1.5 receives native Rec. 709 NV12 up to 1080p. In two short Fortnite tests on PS5 the renderer received about 28.3 and 39.2 updates per second in HD 30 and HD 60 respectively. Both recordings had a nominal 60 FPS timeline. [Details](measurements.md#fortnite-no-ps5) · [Version history](history/README.md) In **Ferramentas → Gryphon Preview…**, check **Abrir a 30 FPS com este perfil** and choose **Prévia fluida (30 FPS)** or **HD (30 FPS)** to open it automatically for the current profile. **Testar HD (60 FPS)** is temporary and leaves the next startup at 30 FPS if checked. HD 30 can fall back to the previous 720p BGRA path. HD 60 requires compatible NV12. The continuous preview also uses resources when idle. Choose **Padrão do OBS** to edit scenes and clear the startup preference. The comparison still uses 10 FPS.
+The [experimental branch](../CONTRIBUTING.md) includes a central preview. Version 0.1.5 receives native Rec. 709 NV12 up to 1080p. In two short Fortnite tests on PS5 the renderer received about 28.3 and 39.2 updates per second in HD 30 and HD 60 respectively. Both recordings had a nominal 60 FPS timeline. [Details](measurements.md#fortnite-no-ps5) · [Version history](history/README.md) In **Ferramentas → Gryphon Preview…**, check **Abrir com este perfil** and choose **Full HD (60 FPS)**, **Prévia fluida (30 FPS)** or **HD (30 FPS)**. Existing 30 FPS settings remain unchanged. Wait for the preview to open before streaming. Auto-open is skipped in Studio Mode or during an existing stream. The 360p60 trial is temporary and preserves the saved choice if checked. HD 30 can fall back to the previous 720p BGRA path. HD 60 requires compatible NV12. The continuous preview also uses resources when idle. Choose **Padrão do OBS** to edit scenes and clear the startup preference. The comparison still uses 10 FPS.
 
 ### Original 0.1.1 release without HD
 

@@ -4,7 +4,7 @@
 
 # Gryphon Preview
 
-**Branch de testes** · [Evolução de 0.1.0 a 0.1.8](docs/history/README.md) · [Compilar no Mac](CONTRIBUTING.md)
+**Branch de testes** · [Evolução de 0.1.0 a 0.1.9](docs/history/README.md) · [Compilar no Mac](CONTRIBUTING.md)
 
 O download da versão 0.1.1 mantém o comportamento original. Para testar a prévia HD, compile o código desta branch.
 
@@ -12,7 +12,7 @@ Plugin experimental para comparar o desempenho do OBS Studio em gravações loca
 
 Criei o Gryphon Preview para resolver um problema no meu próprio setup do **Clã Souza Games**. Em algumas gravações, até o resto do Mac ficava lento. Em outras, a mesma máquina gravava sem dificuldade. Como jogo pela TV ou pelo iPhone, só preciso olhar o OBS de vez em quando para conferir a captura e a câmera. Quis medir quanto custa manter aquela janela atualizada a cada quadro.
 
-> **Teste de Fortnite na 0.1.6** · Em uma gravação de 88,60 s em 1080p60, o modo HD 60 entregou 59,95 imagens/s ao renderizador. A maior pausa foi de 164 ms. O OBS registrou 0 atrasos de renderização e 29 saltos na fila. A opção continua temporária. [Medições e limites](docs/measurements.md#entrega-em-fila-serial-na-016).
+> **Teste de Fortnite na 0.1.6** · Em uma gravação de 88,60 s em 1080p60, o modo HD 60 entregou 59,95 imagens/s ao renderizador. A maior pausa foi de 164 ms. O OBS registrou 0 atrasos de renderização e 29 saltos na fila. Na 0.1.6 a opção era temporária. [Medições e limites](docs/measurements.md#entrega-em-fila-serial-na-016).
 
 > **Teste de Fortnite na 0.1.5** · O plugin recebeu a saída 1080p60 em NV12 e enviou, em média, 28,3 e 39,2 imagens por segundo ao renderizador nos modos HD 30 e HD 60. O HD 60 continua experimental. Veja [resultados e limites](docs/measurements.md#fortnite-no-ps5).
 
@@ -41,15 +41,15 @@ A versão 0.1.1 é para **Apple Silicon (arm64), macOS 14 ou posterior e OBS Stu
 
 Para desinstalar, encerre o OBS e abra **Remover.command**. Ele move o pacote para uma pasta de backup em Downloads. O instalador também preserva a versão 0.1.0 original ao atualizar.
 
-## Branch experimental 0.1.8
+## Branch experimental 0.1.9
 
 Se o renderizador HD 60 ficar ocupado por meio segundo, o plugin tenta recuperar a prévia uma vez por bloqueio. O limite existente de 2,5 s sem atualizações continua valendo. Os contadores da janela de gravação podem incluir uma transmissão simultânea. Evite somar os dois resultados.
 
-No menu **Ferramentas → Gryphon Preview…**, marque **Abrir a 30 FPS com este perfil** e escolha **Prévia fluida (30 FPS)** ou **HD (30 FPS)**. Sem a marcação, a escolha vale apenas para a sessão. A imagem ocupa o visor central antes, durante e depois de gravar, preservando a proporção. Se o visor não estiver disponível, o plugin tenta uma janela flutuante. A prévia contínua usa recursos mesmo quando você não está gravando.
+No menu **Ferramentas → Gryphon Preview…**, marque **Abrir com este perfil** e escolha **Full HD (60 FPS)**, **HD (30 FPS)** ou **Prévia fluida (30 FPS)**. Os perfis com uma opção de 30 FPS continuam como estavam até você escolher outra. Desmarcar a caixa ao escolher um modo desativa a abertura automática. A imagem ocupa o visor central antes, durante e depois de gravar, preservando a proporção. Se o visor não estiver disponível, o plugin tenta uma janela flutuante. A prévia contínua usa recursos mesmo quando você não está gravando.
 
-**Testar HD (60 FPS)** ou **Testar 360p (60 FPS)** vale para a sessão. Deixe a caixa marcada para preservar a escolha automática anterior de 30 FPS. Para editar a cena, escolha **Padrão do OBS**. Isso também cancela a abertura automática para esse perfil. Nenhuma opção inicia a gravação ou transmissão.
+**Testar 360p (60 FPS)** vale para a sessão. Deixe a caixa marcada para preservar a escolha automática anterior. Para editar a cena, escolha **Padrão do OBS**. Isso também cancela a abertura automática para esse perfil. Nenhuma opção inicia a gravação ou transmissão.
 
-**Teste em live na 0.1.7** · Selecione **Testar HD (60 FPS)** antes de conectar ao serviço de transmissão. Apenas essa opção mantém a prévia do plugin ao entrar ao vivo. O registro mede entregas da prévia e contadores de vídeo do OBS entre os eventos de início e fim da conexão. A estatística de rede deve ser consultada separadamente. Para comparar com uma gravação simultânea, mantenha a janela visível e não troque de modo durante o ensaio.
+**Transmissão e gravação juntas** · Espere a imagem de **Full HD (60 FPS)** aparecer antes de iniciar a transmissão. O registro do OBS deve indicar a ativação automática em HD 60. A abertura fica suspensa no Modo Estúdio e durante uma transmissão já em curso. Apenas essa opção mantém a prévia do plugin ao entrar ao vivo. O registro mede entregas da prévia e contadores de vídeo do OBS entre os eventos de início e fim da conexão. A estatística de rede deve ser consultada separadamente. Para comparar com uma gravação simultânea, mantenha a janela visível e não troque de modo durante o ensaio.
 
 ## Comparação em 70 segundos
 
@@ -64,7 +64,7 @@ No menu **Ferramentas → Gryphon Preview…**, marque **Abrir a 30 FPS com este
 | Padrão do OBS | Desarma o plugin. |
 | Prévia fluida (30 FPS) | A partir da compilação local 0.1.2, mostra até 30 FPS e sincroniza as atualizações com o monitor. |
 | HD (30 FPS) | Recebe NV12 SDR Rec. 709 diretamente até 1080p. Outros formatos SDR compatíveis usam a conversão anterior até 720p. |
-| Testar HD (60 FPS) | Usa somente o caminho NV12 e respeita o limite da fonte. |
+| Full HD (60 FPS) | Requer saída NV12 SDR Rec. 709 até 1080p. Respeita a resolução e a taxa da saída, até 60 FPS. |
 | Testar 360p (60 FPS) | Atualiza a prévia de 640 × 360 até 60 vezes por segundo nesta sessão. |
 | Prévia leve (10 FPS) | Mostra até 10 FPS. A janela leve usa até 640 pixels no lado maior. |
 | Sem prévia | Desliga a prévia durante a gravação e tenta restaurá-la ao final. |

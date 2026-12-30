@@ -1,5 +1,11 @@
 # Histórico de versões / Changelog
 
+## 0.1.9 · Branch de testes
+
+O perfil agora lembra a escolha de Full HD 60. As duas opções de 30 FPS mantêm os valores anteriores. O teste de 360p60 continua temporário. A abertura automática ativa apenas a prévia. A gravação e a transmissão continuam manuais.
+
+Profiles can now remember Full HD 60. Existing 30 FPS preferences are preserved. Regression tests cover reopening a hidden canvas, changing profiles and running both outputs together.
+
 ## 0.1.8 · Branch de testes
 
 Quando o renderizador HD 60 fica ocupado, a prévia suspende cópias NV12 e verifica se pode retomar. Após 500 ms de bloqueio contínuo, tenta limpar a fila da prévia uma vez. O registro identifica o período de gravação mesmo quando há transmissão simultânea.
