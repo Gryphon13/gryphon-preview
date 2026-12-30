@@ -2,6 +2,13 @@
 #import <AppKit/AppKit.h>
 #import <QuartzCore/QuartzCore.h>
 #include "frames.h"
+#ifndef GP_MOCK
+#import <AVFoundation/AVFoundation.h>
+#include "nv12.h"
+static NVMailbox mailbox={.lock=PTHREAD_MUTEX_INITIALIZER};
+static AVSampleBufferDisplayLayer *videoLayer;
+static bool direct;
+#endif
 #define LOG(...) blog(GP_LOG_INFO, "[GryphonPreview] " __VA_ARGS__)
 #include "layout.h"
 static bool docked, continuous;
@@ -85,7 +92,16 @@ static Counts counts(void) {
 static void detach(void) {
     [displayLink invalidate]; displayLink=nil;
     if(attached){
-        obs_remove_raw_video_callback(ingest,&slot);
+#ifndef GP_MOCK
+        if(direct){
+            obs_remove_raw_video_callback(ingestNV,&mailbox);
+            slot.received=mailbox.received;
+            LOG("NV12: %llu substituições de prévia antes de exibir.",mailbox.overwritten);
+            [videoLayer removeFromSuperlayer];videoLayer=nil;
+            closeMailbox(&mailbox);direct=false;
+        }else
+#endif
+        { obs_remove_raw_video_callback(ingest,&slot); }
         attached=false;
         LOG("Miniatura %s: %llu quadros recebidos, %llu atualizações da imagem em %.2f s",
             mode_name(current),slot.received,drawn,now()-previewStart);
@@ -136,7 +152,7 @@ static bool dockView(bool verbose) {
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
     if(!surface){
-        surface=[CALayer layer];
+        surface=direct?videoLayer:[CALayer layer];
         surface.backgroundColor=NSColor.blackColor.CGColor;
         surface.masksToBounds=YES;
         surface.contentsGravity=kCAGravityResizeAspect;
@@ -152,6 +168,10 @@ static void showPanel(uint32_t w,uint32_t h) {
     view.imageScaling=NSImageScaleProportionallyUpOrDown;
     view.wantsLayer=YES;
     view.layer.backgroundColor=NSColor.blackColor.CGColor;
+    if(direct){
+        videoLayer=[AVSampleBufferDisplayLayer layer];
+        videoLayer.videoGravity=AVLayerVideoGravityResizeAspect;
+    }
     docked=fluid(choice) && dockView(true);
     nextLayout=now()+0.4;
     if(!docked) {
@@ -171,7 +191,12 @@ static void showPanel(uint32_t w,uint32_t h) {
     double s=(fluid(choice)?800.0:400.0)/fmax(w,h);
     [panel setContentSize:NSMakeSize(w*s,h*s)];
     panel.contentAspectRatio=NSMakeSize(w,h);
-    panel.title=choice==HD ? @"Gryphon  ·  HD 720p (30 FPS)" : choice==FullRate ? @"Gryphon  ·  Teste (60 FPS)" : choice==Smooth ? @"Gryphon  ·  Prévia fluida (30 FPS)" : @"Gryphon  ·  Prévia leve (10 FPS)";
+    panel.title=choice==HD60 ? @"Gryphon  ·  HD (60 FPS)" : choice==HD ? @"Gryphon  ·  HD (30 FPS)" : choice==FullRate ? @"Gryphon  ·  Teste (60 FPS)" : choice==Smooth ? @"Gryphon  ·  Prévia fluida (30 FPS)" : @"Gryphon  ·  Prévia leve (10 FPS)";
+    if(direct){
+        videoLayer.frame=view.bounds;
+        videoLayer.autoresizingMask=kCALayerWidthSizable|kCALayerHeightSizable;
+        [view.layer addSublayer:videoLayer];
+    }
     [panel orderFront:nil];
     }else LOG("Prévia integrada à área central.");
     if(fluid(choice)) {
@@ -182,6 +207,24 @@ static void showPanel(uint32_t w,uint32_t h) {
 }
 // Called only on the main thread. AppKit never reads libobs frame storage.
 static void drawLatest(void) {
+    if(direct){
+        AVSampleBufferVideoRenderer *renderer=videoLayer.sampleBufferRenderer;
+        if(!renderer.readyForMoreMediaData)return;
+        CVPixelBufferRef image=takeNV(&mailbox);
+        if(!image)return;
+        CMSampleTimingInfo time={kCMTimeInvalid,CMClockGetTime(CMClockGetHostTimeClock()),kCMTimeInvalid};
+        CMSampleBufferRef sample=NULL;
+        if(CMSampleBufferCreateReadyWithImageBuffer(NULL,image,mailbox.description,&time,&sample)==noErr){
+            CFArrayRef entries=CMSampleBufferGetSampleAttachmentsArray(sample,true);
+            CFDictionarySetValue((CFMutableDictionaryRef)CFArrayGetValueAtIndex(entries,0),
+                                 kCMSampleAttachmentKey_DisplayImmediately,kCFBooleanTrue);
+            [renderer enqueueSampleBuffer:sample];
+            CFRelease(sample);
+            lastImage=now();drawn++;
+        }
+        CVPixelBufferRelease(image);
+        return;
+    }
     NSData *pixels=nil;
     pthread_mutex_lock(&slot.lock);
     uint32_t w=slot.width,h=slot.height;
@@ -210,10 +253,23 @@ static bool apply(enum GPMode m) {
         struct video_scale_info dst={0};
         uint32_t divisor=plan(v?video_output_get_info(v):NULL,&dst,m);
         if (!divisor) { finish(@"Formato fora do teste SDR. Prévia restaurada."); return false; }
+#ifndef GP_MOCK
+        // Match the output exactly so libobs never invokes its BGRA scaler.
+        const struct video_output_info *info=video_output_get_info(v);
+        direct=(m==HD || m==HD60) && openMailbox(&mailbox,info);
+        if(direct)dst=(struct video_scale_info){info->format,info->width,info->height,info->range,info->colorspace};
+        else if(m==HD60){finish(@"HD 60 requer NV12 SDR Rec.709 até 1080p.");return false;}
+#endif
         resetSlot(&slot,dst);
 
         drawn=0; previewStart=lastImage=now();
-        obs_add_raw_video_callback2(&dst,divisor,ingest,&slot);
+#ifndef GP_MOCK
+        if(direct){
+            obs_add_raw_video_callback2(&dst,divisor,ingestNV,&mailbox);
+            LOG("NV12 direto %ux%u, faixa %d",dst.width,dst.height,dst.range);
+        }else
+#endif
+        { obs_add_raw_video_callback2(&dst,divisor,ingest,&slot); }
         attached=true;
         LOG("Miniatura %ux%u, divisor %u",dst.width,dst.height,divisor);
     }
@@ -251,11 +307,21 @@ static void tick(void) {
 #endif
         if(!displayLink) drawLatest();
         else if(!window.visible || !(window.occlusionState & NSWindowOcclusionStateVisible)) {
+#ifndef GP_MOCK
+            if(direct){
+                pthread_mutex_lock(&mailbox.lock);
+                if(mailbox.fresh)lastImage=now();
+                mailbox.fresh=false;
+                pthread_mutex_unlock(&mailbox.lock);
+            }else
+#endif
+            {
             pthread_mutex_lock(&slot.lock);
             bool fresh=slot.fresh;
             slot.fresh=false;
             pthread_mutex_unlock(&slot.lock);
             if(fresh) lastImage=now();
+            }
         }
         if(now()-lastImage>2.5) {finish(@"Miniatura sem quadros. Volta à prévia do OBS.");return;}
     }
@@ -332,20 +398,21 @@ static void menu(void *unused) {
       @"Modo atual: %@. A gravação mantém a taxa do OBS.\n\n"
       @"Escolha HD para ver mais detalhes ou Fluida para reduzir a carga. A opção abaixo salva sua escolha neste perfil. O teste de 60 FPS é temporário. Para editar a cena, selecione Padrão do OBS.\n\n%@",
       [NSString stringWithUTF8String:mode_name(choice)],report?:@"As opções de 10 FPS, sem prévia e comparação atuam durante a gravação."];
-    for(NSString *title in @[@"Fechar",@"Prévia fluida (30 FPS)",@"Prévia leve (10 FPS)",@"Sem prévia",@"Comparar 60 s",@"Padrão do OBS",@"Testar 60 FPS",@"HD 720p (30 FPS)"])
+    for(NSString *title in @[@"Fechar",@"Prévia fluida (30 FPS)",@"Prévia leve (10 FPS)",@"Sem prévia",@"Comparar 60 s",@"Padrão do OBS",@"Testar 360p (60 FPS)",@"HD (30 FPS)",@"Testar HD (60 FPS)"])
         [a addButtonWithTitle:title];
     NSInteger item=[a runModal]-NSAlertFirstButtonReturn;
     if(exiting)return;
-    if(item<1 || item>7){if(wasAuto)startWithPreview(true);return;}
-    choice=((enum GPMode[]){Native,Smooth,Light,Off,Compare,Native,FullRate,HD})[item];
+    if(item<1 || item>8){if(wasAuto)startWithPreview(true);return;}
+    choice=((enum GPMode[]){Native,Smooth,Light,Off,Compare,Native,FullRate,HD,HD60})[item];
     LOG("Selecionado: %s",mode_name(choice));
 #ifndef GP_MOCK
     NSString *key=preferenceKey();
-    int preset=choice==HD ? 2 : (choice==FullRate && wantsAuto()==2 ? 2 : 1);
+    int preset=(choice==FullRate || choice==HD60) ? wantsAuto() : choice==HD ? 2 : 1;
     if(key) [NSUserDefaults.standardUserDefaults setInteger:((fluid(choice) && autoButton.state==NSControlStateValueOn) ? preset : 0) forKey:key];
 #endif
     if(fluid(choice))startWithPreview(true);else start();
 }
+static Counts recStart;
 static uint64_t recDrawn;
 static double recTime;
 static void event(int ev,void *unused) {
@@ -364,10 +431,13 @@ static void event(int ev,void *unused) {
         [resultsWindow orderOut:nil];
         pendingReport=false;
         start();
-        if(continuous){recTime=now();recDrawn=drawn;}
+        if(continuous){recTime=now();recDrawn=drawn;recStart=counts();}
     }
     if(ev==GP_REC_STOP && continuous && recTime>0 && drawn>=recDrawn) {
         LOG("Durante gravação %s: %llu atualizações em %.2f s",mode_name(current),drawn-recDrawn,now()-recTime);
+        Counts delta={0};
+        if(accumulate(&delta,recStart,counts()))
+            LOG("Somente gravação: render=%u/%u, fila=%u",delta.lag,delta.total,delta.skipped);
         recTime=0;
     }
     if((!continuous && (ev==GP_REC_STOPPING || ev==GP_REC_STOP)) || ev==GP_LIVE_START || ev==GP_STUDIO ||
@@ -385,7 +455,7 @@ bool obs_module_load(void) {
     if((obs_get_version()>>24)!=33)return false;
     obs_frontend_add_tools_menu_item("Gryphon Preview…",menu,NULL);
     obs_frontend_add_event_callback(event,NULL);
-    LOG("0.1.4 carregado. Abertura por perfil.");
+    LOG("0.1.5 carregado. Abertura por perfil.");
     return true;
 }
 void obs_module_unload(void) {

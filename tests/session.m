@@ -19,7 +19,7 @@ uint32_t obs_get_total_frames(void){return metrics.total;}
 uint32_t obs_get_lagged_frames(void){return metrics.lag;}
 uint32_t video_output_get_skipped_frames(const video_t *v){assert(v);return metrics.skipped;}
 void obs_add_raw_video_callback2(const struct video_scale_info *s,uint32_t d,video_cb cb,void *p){
-    assert(!hookCount && d==(choice==FullRate ? 1u : fluid(choice) ? 2u : 6u) && s->width==(choice==HD?1280u:640u) && s->height==(choice==HD?720u:360u) && cb==ingest && p==&slot);hookCount++;
+    assert(!hookCount && d==((choice==FullRate || choice==HD60) ? 1u : fluid(choice) ? 2u : 6u) && s->width==(choice==HD?1280u:640u) && s->height==(choice==HD?720u:360u) && cb==ingest && p==&slot);hookCount++;
 }
 void obs_remove_raw_video_callback(video_cb cb,void *p){assert(hookCount==1 && cb==ingest && p==&slot);hookCount--;}
 void blog(int l,const char *format,...){(void)l;(void)format;}
@@ -49,6 +49,8 @@ int main(void){@autoreleasepool {
     autoMock=true;studio=true;autoOpen();assert(!active && enabled);
     studio=false;stream=true;autoOpen();assert(!active && enabled);
     autoMock=false;stream=false;
+    choice=HD60;startWithPreview(true);tick();assert(active && continuous && !enabled && attached);
+    sendEvent(GP_PROFILE_CHANGING);assert(!active && enabled && !hookCount && choice==Native);
     choice=FullRate;startWithPreview(true);tick();assert(active && continuous && !enabled && attached);
     rec=true;sendEvent(5);sendEvent(6);rec=false;sendEvent(7);assert(active && !enabled);
     sendEvent(GP_PROFILE_CHANGING);assert(!active && enabled && !hookCount && choice==Native);
