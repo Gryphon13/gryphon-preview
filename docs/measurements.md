@@ -132,3 +132,20 @@ O macOS indicou estado térmico nominal nas 30 amostras, coletadas a cada cinco 
 O MOV contém 11.936 quadros de vídeo em 198,93 s. Todos foram decodificados sem erros. Pelo mesmo critério de luminância da 0.1.7, houve zero quadros pretos, 26 pares consecutivos iguais na grade e 1.070 quase iguais. A maior sequência teve 23 repetições na grade (cerca de 383 ms), terminando em 198,45 s, após a parada da transmissão. O pico da mistura AAC decodificada atingiu +0,9 dBFS. As fontes já chegam misturadas pela entrada analógica.
 
 Na gravação simultânea anterior, a fila registrou 7,04% de saltos na janela de gravação. Nesta, foram 3,41%. Esse indicador compartilhado não representa perdas no arquivo ou na rede. A fila melhorou, mas o p99 da prévia passou de 35 para 41 ms e a pausa máxima aumentou. A versão, a câmera e a partida mudaram juntas, impedindo atribuir a diferença a um único fator.
+
+## Áudio do PS5 com o GameHub
+
+Configuração de referência do Gryphon Studio para Fortnite, confirmada em 30/12/2026. Este ajuste é feito no SteelSeries Arctis Nova Pro Omni Wireless e na capturadora. O plugin de prévia não controla o áudio.
+
+1. No PS5, selecione **Headset USB (Arctis Nova Pro Omni)** em **Dispositivo de saída** e **Todos os áudios** em **Saída para fones de ouvido**.
+2. No GameHub, abra **LINE OUT → STREAM → STREAM MIX**. Ajuste os três canais conforme a tabela e confirme os valores no visor.
+3. Conecte a saída **Line-Out** do GameHub à entrada **Analog Audio In** da Elgato 4K X com um cabo P2 estéreo TRS de 3,5 mm. Selecione **Analog Audio** no Elgato Studio.
+4. No OBS, deixe **Captura de entrada de áudio** da Elgato 4K X em **0,0 dB**, com monitoramento desligado e **Mic/Aux** no mudo. O P2 já leva jogo e voz juntos. Para alterar o equilíbrio entre eles, ajuste MAIN ou MIC no GameHub.
+
+| Canal do Stream Mix | Nível |
+| --- | ---: |
+| MAIN — jogo | 95% |
+| AUX — auxiliar | 0% |
+| MIC — microfone do headset | 40% |
+
+**Teste local de 61 segundos, sem câmera nem transmissão.** Na escuta, os efeitos do jogo ficaram audíveis e a fala continuou clara. O pico da mistura AAC decodificada foi de −6,6 dBFS. Nenhuma amostra atingiu 0 dBFS. Esta foi uma calibração posterior à live privada da versão 0.1.8.
